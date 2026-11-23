@@ -54,7 +54,8 @@ class Renderer final
   vk::raii::DescriptorSetLayout        descriptorSetLayout = nullptr; // NEW
   vk::raii::PipelineLayout             pipelineLayout      = nullptr; // NEW
   vk::raii::DescriptorPool             descriptorPool      = nullptr; // NEW
-  std::vector<vk::raii::DescriptorSet> descriptorSets;
+  std::vector<vk::raii::DescriptorSet> descriptorSets;                // NEW
+
   vk::raii::Pipeline                   pipeline = nullptr;
 
   std::vector<GpuBuffer> uniformBuffers;  // NEW List of uniform buffers, one per frame in flight
@@ -109,12 +110,14 @@ class Renderer final
 
     descriptorSetLayout = vk::raii::DescriptorSetLayout(device, layoutInfo);
 
+    assert(descriptorSetLayout != nullptr && "[VulkanRHI] assertion failed: the 'descriptorSetLayout' object creatation failed and reference is null");
+    
     vk::PipelineLayoutCreateInfo pipelineLayoutInfo = {
       .setLayoutCount         = 1,
       .pSetLayouts            = &*descriptorSetLayout,
       .pushConstantRangeCount = 0
     };
-
+    
     pipelineLayout = vk::raii::PipelineLayout(device, pipelineLayoutInfo);
   }
 
@@ -122,7 +125,7 @@ class Renderer final
   inline void CreateDescriptorPool()
   {
     vk::DescriptorPoolSize poolSize = {
-      .type            = vk::DescriptorType::eUniformBuffer,  //
+      .type            = vk::DescriptorType::eUniformBuffer,
       .descriptorCount = MAX_FRAMES_IN_FLIGHT                 // Allocate for each frame
     };
 
@@ -141,7 +144,8 @@ class Renderer final
   {
 #ifndef NDEBUG
     // Assert descriptor pool is valid at this point. 
-    assert(descriptorPool != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorPool' object is null");
+    assert(descriptorPool      != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorPool' object is null");
+    assert(descriptorSetLayout != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorSetLayout' object is null");
 #endif
     std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, *descriptorSetLayout);
 
@@ -210,6 +214,7 @@ class Renderer final
     // Select the most suitable physical device (GPU) for rendering
     physicalDevice = Optim::SelectVkPhysicalDevice(instance, surface);
 
+    // Create logical device and render queue, with its index.
     auto [outDevice, outRenderQueue, outRenderQueueIndex] = CreateVkDeviceAndQueue(physicalDevice, surface);
     device           = std::move(outDevice);
     renderQueue      = std::move(outRenderQueue);
