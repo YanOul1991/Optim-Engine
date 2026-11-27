@@ -16,6 +16,7 @@
 
 // Graphics related modules
 #include "RHI/RHI.h"
+#include "RHI/Shaders.h"
 #include "Rendering/Rendering.h"
 #include "VulkanRHI/VulkanRHI.h"
 
@@ -43,13 +44,13 @@ static void CompileSlangModules()
   std::vector<std::filesystem::directory_entry> slangModules;
 
   if (std::filesystem::exists(dir) && std::filesystem::is_directory(dir)) {
-    Debug::PrintLn("Compiling Slang Modules:");
+    // Debug::PrintLn("Compiling Slang Modules:");
     for (const auto& entry : std::filesystem::directory_iterator(dir)) {
       if (entry.path().extension().string() == ".slang") {
-        Debug::Print("  {}... ", entry.path().stem().string());
+        // Debug::Print("  {}... ", entry.path().stem().string());
         Optim::Shaders::ShaderModule shaderModule;
         auto result = shaderModule.LoadFromModule(slangSession.GetGlobalSession(), entry.path().stem().string().c_str());
-        Debug::PrintLn("{}", (Optim::Shaders::Success(result) ? "SUCCESS" : "FAILURE"));
+        // Debug::PrintLn("{}", (Optim::Shaders::Success(result) ? "SUCCESS" : "FAILURE"));
       }
     }
   }
@@ -71,10 +72,11 @@ int main(int argc, char* argv[])
     return 1;
   }
 
+  Optim::Shaders::CompileShaders();
+
   timer.End();
   Debug::PrintLn("Compiled slang modules in {} ms", timer.GetMs());
 
-  // return 0;
 
   RHIBackend rhiinterface;
 

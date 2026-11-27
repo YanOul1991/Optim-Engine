@@ -2,7 +2,7 @@
 #
 # Module dependencies :
 #   * core
-#
+#   * slang
 
 add_library(rhi)
 
@@ -15,12 +15,13 @@ target_include_directories(rhi
 )
 
 target_sources(rhi PRIVATE
-  "${CMAKE_CURRENT_SOURCE_DIR}/Private/RHI.cpp"
-  # "${CMAKE_CURRENT_SOURCE_DIR}/Private/IGraphicsRHI.cpp"
+  Private/RHI.cpp
+  Private/Shaders.cpp
 )
 
 target_link_libraries(rhi PRIVATE 
   core
+  slang::slang
 )
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
