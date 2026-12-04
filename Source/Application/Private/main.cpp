@@ -32,6 +32,7 @@
 
 using RHIBackend = VulkanRHI;
 
+[[deprecated]]
 static void CompileSlangModules()
 {
   Optim::Shaders::SlangSession slangSession;
@@ -64,18 +65,21 @@ int main(int argc, char* argv[])
   Timer timer;
   timer.Start();
 
-  try {
-    CompileSlangModules();
-  }
-  catch (const std::filesystem::filesystem_error& e) {
-    Debug::PrintError("Error: {}", e.what());
-    return 1;
-  }
+  // try {
+  //   CompileSlangModules();
+  // }
+  // catch (const std::filesystem::filesystem_error& e) {
+  //   Debug::PrintError("Error: {}", e.what());
+  //   return 1;
+  // }
 
   Optim::Shaders::CompileShaders();
 
   timer.End();
   Debug::PrintLn("Compiled slang modules in {} ms", timer.GetMs());
+
+  // EARLY EXIT
+  // return 0;
 
 
   RHIBackend rhiinterface;

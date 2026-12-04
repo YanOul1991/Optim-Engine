@@ -1,6 +1,11 @@
 struct VSInput {
-  float2 inPosition;
-  float3 inColor;
+  float2 inPosition : POSITION0;
+  float3 inColor    : TEXCOORD0;
+}
+
+struct VSOutput {
+  float4 pos   : SV_Position;
+  float3 color : TEXCOORD0;
 }
 
 // Buffer for model-view-projection matrix
@@ -11,10 +16,6 @@ struct UniformBuffer {
 };
 ConstantBuffer<UniformBuffer> ubo;
 
-struct VSOutput {
-  float4 pos : SV_Position;
-  float3 color;
-}
 
 [shader("vertex")]
 VSOutput VertexMain(VSInput input) 

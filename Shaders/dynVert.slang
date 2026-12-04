@@ -1,11 +1,11 @@
 struct VSInput {
-  float2 inPosition;
-  float3 inColor;
+  float2 inPosition : POSITION0;
+  float3 inColor    : TEXCOORD0;
 }
 
 struct VSOutput {
-  float4 pos : SV_Position;
-  float3 color;
+  float4 pos   : SV_Position;
+  float3 color : TEXCOORD0;
 }
 
 [shader("vertex")]
