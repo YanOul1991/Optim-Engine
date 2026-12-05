@@ -36,5 +36,4 @@ target_link_libraries(optimengine PUBLIC
   rendering
   core
   Vulkan::Vulkan
-  slang::slang
 )
