@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include <string>
+#include <vector>
 
 namespace Optim::Shaders
 {
