@@ -1,189 +1,189 @@
-#pragma once
+// #pragma once
 
-#include "Core/CoreMinimal.h"
-#include "Core/Debug/Debug.h"
-#include "slang.h"
-// slang.h first
-#include "slang-com-helper.h"
-#include "slang-com-ptr.h"
+// #include "Core/CoreMinimal.h"
+// #include "Core/Debug/Debug.h"
+// #include "slang.h"
+// // slang.h first
+// #include "slang-com-helper.h"
+// #include "slang-com-ptr.h"
 
-#include <array>
-#include <fstream>
-#include <iostream>
-#include <iterator>
-#include <vector>
+// #include <array>
+// #include <fstream>
+// #include <iostream>
+// #include <iterator>
+// #include <vector>
 
-/**
- * Slang Compilation API example:
- * https://docs.shader-slang.org/en/latest/compilation-api.html
- */
+// /**
+//  * Slang Compilation API example:
+//  * https://docs.shader-slang.org/en/latest/compilation-api.html
+//  */
 
-namespace Optim::Shaders
-{
+// namespace Optim::Shaders
+// {
 
-enum class EShaderCompileError
-{
-  None,
-  FailedToLoadModule,
-  FailedToLoadEntryPoint,
-  FailedToComposeProgram,
-  FailedToLinkProgram,
-  FailedToGenerateTargetCode
-};
+// enum class EShaderCompileError
+// {
+//   None,
+//   FailedToLoadModule,
+//   FailedToLoadEntryPoint,
+//   FailedToComposeProgram,
+//   FailedToLinkProgram,
+//   FailedToGenerateTargetCode
+// };
 
-// Helper function to check if a shader compile error is successful.
-bool Success(EShaderCompileError error)
-{
-  return error == EShaderCompileError::None;
-}
+// // Helper function to check if a shader compile error is successful.
+// bool Success(EShaderCompileError error)
+// {
+//   return error == EShaderCompileError::None;
+// }
 
-struct ShaderModule final
-{
-  Slang::ComPtr<slang::IModule>     shaderModule;
-  Slang::ComPtr<slang::IEntryPoint> entryPointVertex;
-  Slang::ComPtr<slang::IEntryPoint> entryPointFragment;
+// struct ShaderModule final
+// {
+//   Slang::ComPtr<slang::IModule>     shaderModule;
+//   Slang::ComPtr<slang::IEntryPoint> entryPointVertex;
+//   Slang::ComPtr<slang::IEntryPoint> entryPointFragment;
 
-  // TODO:
-  // Separate module loading from module linking and compilation.
-  EShaderCompileError LoadFromModule(Slang::ComPtr<slang::ISession>& session, const char* moduleName)
-  {
-    Slang::ComPtr<slang::IBlob> diagnostics;
+//   // TODO:
+//   // Separate module loading from module linking and compilation.
+//   EShaderCompileError LoadFromModule(Slang::ComPtr<slang::ISession>& session, const char* moduleName)
+//   {
+//     Slang::ComPtr<slang::IBlob> diagnostics;
 
-    // Load the module from the session. The module must be in the search path of the session.
-    shaderModule = session->loadModule(moduleName, diagnostics.writeRef());
-    if (!shaderModule) {
-      Debug::PrintLn("Error: {}", (const char*)diagnostics->getBufferPointer());
-      return EShaderCompileError::FailedToLoadModule;
-    }
+//     // Load the module from the session. The module must be in the search path of the session.
+//     shaderModule = session->loadModule(moduleName, diagnostics.writeRef());
+//     if (!shaderModule) {
+//       Debug::PrintLn("Error: {}", (const char*)diagnostics->getBufferPointer());
+//       return EShaderCompileError::FailedToLoadModule;
+//     }
 
-    // Load shader entry points:
-    //  Name convention:
-    //    VertexMain
-    //    FragmentMain
-    //
-    // The vertex and fragment shader entry points must exist in the module
-    // or else the shader is invalid.
-    //
-    // Could eventually use the reflection API to allow more flexible naming
-    // of entry points, but for now this is a simple convention.
+//     // Load shader entry points:
+//     //  Name convention:
+//     //    VertexMain
+//     //    FragmentMain
+//     //
+//     // The vertex and fragment shader entry points must exist in the module
+//     // or else the shader is invalid.
+//     //
+//     // Could eventually use the reflection API to allow more flexible naming
+//     // of entry points, but for now this is a simple convention.
 
-    Slang::ComPtr<slang::IEntryPoint> entryPointVertex;
-    Slang::ComPtr<slang::IEntryPoint> entryPointFragment;
+//     Slang::ComPtr<slang::IEntryPoint> entryPointVertex;
+//     Slang::ComPtr<slang::IEntryPoint> entryPointFragment;
 
-    shaderModule->findEntryPointByName("VertexMain", entryPointVertex.writeRef());
-    shaderModule->findEntryPointByName("FragmentMain", entryPointFragment.writeRef());
+//     shaderModule->findEntryPointByName("VertexMain", entryPointVertex.writeRef());
+//     shaderModule->findEntryPointByName("FragmentMain", entryPointFragment.writeRef());
 
-    if (!entryPointVertex) {
-      Debug::PrintLn("Failed to get entry point 'VertexMain'.");
-      return EShaderCompileError::FailedToLoadEntryPoint;
-    }
-    if (!entryPointFragment) {
-      Debug::PrintLn("Failed to get entry point 'FragmentMain'.");
-      return EShaderCompileError::FailedToLoadEntryPoint;
-    }
+//     if (!entryPointVertex) {
+//       Debug::PrintLn("Failed to get entry point 'VertexMain'.");
+//       return EShaderCompileError::FailedToLoadEntryPoint;
+//     }
+//     if (!entryPointFragment) {
+//       Debug::PrintLn("Failed to get entry point 'FragmentMain'.");
+//       return EShaderCompileError::FailedToLoadEntryPoint;
+//     }
 
-    // Validate dependencies
-    Slang::ComPtr<slang::IComponentType> linkedProgram;
+//     // Validate dependencies
+//     Slang::ComPtr<slang::IComponentType> linkedProgram;
 
-    auto result = shaderModule->link(linkedProgram.writeRef(), diagnostics.writeRef());
+//     auto result = shaderModule->link(linkedProgram.writeRef(), diagnostics.writeRef());
 
-    if (SLANG_FAILED(result)) {
-      // printf("[Slang Compiler] Error: %s\n", (const char*)diagnostics->getBufferPointer());
-      Debug::PrintLn("[Slang Compiler] Error: {}", (const char*)diagnostics->getBufferPointer());
-      return EShaderCompileError::FailedToLinkProgram;
-    }
+//     if (SLANG_FAILED(result)) {
+//       // printf("[Slang Compiler] Error: %s\n", (const char*)diagnostics->getBufferPointer());
+//       Debug::PrintLn("[Slang Compiler] Error: {}", (const char*)diagnostics->getBufferPointer());
+//       return EShaderCompileError::FailedToLinkProgram;
+//     }
 
-    // Compile to target code (SPIR-V)
-    Slang::ComPtr<slang::IBlob> targetCode;
-    result = linkedProgram->getTargetCode(0, targetCode.writeRef(), diagnostics.writeRef());
-    if (SLANG_FAILED(result)) {
-      Debug::PrintLn("[Slang Compiler] Error: {}", (const char*)diagnostics->getBufferPointer());
-      return EShaderCompileError::FailedToGenerateTargetCode;
-    }
+//     // Compile to target code (SPIR-V)
+//     Slang::ComPtr<slang::IBlob> targetCode;
+//     result = linkedProgram->getTargetCode(0, targetCode.writeRef(), diagnostics.writeRef());
+//     if (SLANG_FAILED(result)) {
+//       Debug::PrintLn("[Slang Compiler] Error: {}", (const char*)diagnostics->getBufferPointer());
+//       return EShaderCompileError::FailedToGenerateTargetCode;
+//     }
 
-    // Output binaries
-    std::string   outputFileName = "Shaders/" + std::string(moduleName) + ".spv";
-    std::ofstream outputFile(outputFileName, std::ios::binary);
+//     // Output binaries
+//     std::string   outputFileName = "Shaders/" + std::string(moduleName) + ".spv";
+//     std::ofstream outputFile(outputFileName, std::ios::binary);
 
-    if (!outputFile) {
-      Debug::PrintLn("[Slang Compiler] Failed to open output file: {}", outputFileName);
-      return EShaderCompileError::FailedToGenerateTargetCode;
-    }
-    outputFile.write(reinterpret_cast<const char*>(targetCode->getBufferPointer()), targetCode->getBufferSize());
-    outputFile.close();
-    return EShaderCompileError::None;
-  }
+//     if (!outputFile) {
+//       Debug::PrintLn("[Slang Compiler] Failed to open output file: {}", outputFileName);
+//       return EShaderCompileError::FailedToGenerateTargetCode;
+//     }
+//     outputFile.write(reinterpret_cast<const char*>(targetCode->getBufferPointer()), targetCode->getBufferSize());
+//     outputFile.close();
+//     return EShaderCompileError::None;
+//   }
 
-  [[nodiscard]]
-  inline bool IsValid() const
-  {
-    return shaderModule != nullptr &&
-           entryPointVertex != nullptr &&
-           entryPointFragment != nullptr;
-  }
-};
+//   [[nodiscard]]
+//   inline bool IsValid() const
+//   {
+//     return shaderModule != nullptr &&
+//            entryPointVertex != nullptr &&
+//            entryPointFragment != nullptr;
+//   }
+// };
 
-/**
- * Helper class for the slang compiler.
- */
-class SlangSession final
-{
- public:
-  inline bool InitGlobal()
-  {
-    // Create Global session
-    slang::createGlobalSession(globalSession.writeRef());
-    return globalSession != nullptr;
-  }
+// /**
+//  * Helper class for the slang compiler.
+//  */
+// class SlangSession final
+// {
+//  public:
+//   inline bool InitGlobal()
+//   {
+//     // Create Global session
+//     slang::createGlobalSession(globalSession.writeRef());
+//     return globalSession != nullptr;
+//   }
 
-  inline void CreateSession()
-  {
-    if (!globalSession) {
-      Debug::PrintLn("[Slang Compiler] Global session is not initialized.");
-      return;
-    }
+//   inline void CreateSession()
+//   {
+//     if (!globalSession) {
+//       Debug::PrintLn("[Slang Compiler] Global session is not initialized.");
+//       return;
+//     }
 
-    // Session and target description
-    slang::SessionDesc sessionDesc      = {};
-    slang::TargetDesc  targetDesc       = {};
-    targetDesc.format                   = SlangCompileTarget::SLANG_SPIRV;
-    targetDesc.profile                  = globalSession->findProfile("spriv_1_5");
-    sessionDesc.targets                 = &targetDesc;
-    sessionDesc.targetCount             = 1;
-    sessionDesc.defaultMatrixLayoutMode = SLANG_MATRIX_LAYOUT_COLUMN_MAJOR;
+//     // Session and target description
+//     slang::SessionDesc sessionDesc      = {};
+//     slang::TargetDesc  targetDesc       = {};
+//     targetDesc.format                   = SlangCompileTarget::SLANG_SPIRV;
+//     targetDesc.profile                  = globalSession->findProfile("spriv_1_5");
+//     sessionDesc.targets                 = &targetDesc;
+//     sessionDesc.targetCount             = 1;
+//     sessionDesc.defaultMatrixLayoutMode = SLANG_MATRIX_LAYOUT_COLUMN_MAJOR;
 
-    slang::PreprocessorMacroDesc preprocessorMacroDesc[] = {
-      {  "BIAS_VALUE",  "1138" },
-      { "OTHER_MACRO", "float" }
-    };
-    // Preprocessor defines
-    sessionDesc.preprocessorMacros     = preprocessorMacroDesc;
-    sessionDesc.preprocessorMacroCount = std::size(preprocessorMacroDesc);
+//     slang::PreprocessorMacroDesc preprocessorMacroDesc[] = {
+//       {  "BIAS_VALUE",  "1138" },
+//       { "OTHER_MACRO", "float" }
+//     };
+//     // Preprocessor defines
+//     sessionDesc.preprocessorMacros     = preprocessorMacroDesc;
+//     sessionDesc.preprocessorMacroCount = std::size(preprocessorMacroDesc);
 
-    // Compiler Options
-    std::array<slang::CompilerOptionEntry, 1> options = {
-      { slang::CompilerOptionName::EmitSpirvDirectly,
-       { slang::CompilerOptionValueKind::Int, 1, 0, nullptr, nullptr } }
-    };
-    sessionDesc.compilerOptionEntries    = options.data();
-    sessionDesc.compilerOptionEntryCount = options.size();
+//     // Compiler Options
+//     std::array<slang::CompilerOptionEntry, 1> options = {
+//       { slang::CompilerOptionName::EmitSpirvDirectly,
+//        { slang::CompilerOptionValueKind::Int, 1, 0, nullptr, nullptr } }
+//     };
+//     sessionDesc.compilerOptionEntries    = options.data();
+//     sessionDesc.compilerOptionEntryCount = options.size();
 
-    // Location where slang modules live. For now only in the Shaders directory
-    const char* searchPaths[] = {
-      "Shaders"
-    };
+//     // Location where slang modules live. For now only in the Shaders directory
+//     const char* searchPaths[] = {
+//       "Shaders"
+//     };
 
-    sessionDesc.searchPaths     = searchPaths;
-    sessionDesc.searchPathCount = std::size(searchPaths);
+//     sessionDesc.searchPaths     = searchPaths;
+//     sessionDesc.searchPathCount = std::size(searchPaths);
 
-    // Create Comilation Session
-    globalSession->createSession(sessionDesc, session.writeRef());
-  }
+//     // Create Comilation Session
+//     globalSession->createSession(sessionDesc, session.writeRef());
+//   }
 
-  Slang::ComPtr<slang::ISession>& GetGlobalSession() noexcept { return session; }
+//   Slang::ComPtr<slang::ISession>& GetGlobalSession() noexcept { return session; }
 
- private:
-  Slang::ComPtr<slang::IGlobalSession> globalSession;
-  Slang::ComPtr<slang::ISession>       session;
-};
-} // namespace Optim::Shaders
+//  private:
+//   Slang::ComPtr<slang::IGlobalSession> globalSession;
+//   Slang::ComPtr<slang::ISession>       session;
+// };
+// } // namespace Optim::Shaders

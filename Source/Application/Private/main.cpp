@@ -32,33 +32,30 @@
 
 using RHIBackend = VulkanRHI;
 
-[[deprecated]]
-static void CompileSlangModules()
-{
-  Optim::Shaders::SlangSession slangSession;
-  slangSession.InitGlobal();
-  slangSession.CreateSession();
-
-  // Path starts at running directory as default.
-  std::filesystem::path dir("Shaders");
-
-  std::vector<std::filesystem::directory_entry> slangModules;
-
-  if (std::filesystem::exists(dir) && std::filesystem::is_directory(dir)) {
-    // Debug::PrintLn("Compiling Slang Modules:");
-    for (const auto& entry : std::filesystem::directory_iterator(dir)) {
-      if (entry.path().extension().string() == ".slang") {
-        // Debug::Print("  {}... ", entry.path().stem().string());
-        Optim::Shaders::ShaderModule shaderModule;
-        auto result = shaderModule.LoadFromModule(slangSession.GetGlobalSession(), entry.path().stem().string().c_str());
-        // Debug::PrintLn("{}", (Optim::Shaders::Success(result) ? "SUCCESS" : "FAILURE"));
-      }
-    }
-  }
-  else {
-    Debug::PrintLn("Failed to get dir :(");
-  }
-}
+// [[deprecated]]
+// static void CompileSlangModules()
+// {
+//   Optim::Shaders::SlangSession slangSession;
+//   slangSession.InitGlobal();
+//   slangSession.CreateSession();
+//   // Path starts at running directory as default.
+//   std::filesystem::path dir("Shaders");
+//   std::vector<std::filesystem::directory_entry> slangModules;
+//   if (std::filesystem::exists(dir) && std::filesystem::is_directory(dir)) {
+//     // Debug::PrintLn("Compiling Slang Modules:");
+//     for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+//       if (entry.path().extension().string() == ".slang") {
+//         // Debug::Print("  {}... ", entry.path().stem().string());
+//         Optim::Shaders::ShaderModule shaderModule;
+//         auto result = shaderModule.LoadFromModule(slangSession.GetGlobalSession(), entry.path().stem().string().c_str());
+//         // Debug::PrintLn("{}", (Optim::Shaders::Success(result) ? "SUCCESS" : "FAILURE"));
+//       }
+//     }
+//   }
+//   else {
+//     Debug::PrintLn("Failed to get dir :(");
+//   }
+// }
 
 int main(int argc, char* argv[])
 {
