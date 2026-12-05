@@ -43,11 +43,6 @@
 #include <optional>
 #include <vector>
 
-static constexpr SlangInt    SPIRV_TARGET_INDEX   = 0;
-static constexpr SlangInt    DXIL_TARGET_INDEX    = 1;
-static constexpr const char* SPRIV_TARGET_PROFILE = "spirv_1_5";
-static constexpr const char* DXIL_TARGET_PROFILE  = "sm_6_5";
-
 struct ShaderModule 
 {
   std::string                          name;
@@ -87,6 +82,11 @@ void Optim::Shaders::CompileShaders()
 {
   using namespace Slang;
 
+  constexpr SlangInt    SPIRV_TARGET_INDEX   = 0;
+  constexpr const char* SPRIV_TARGET_PROFILE = "spirv_1_5";
+  // constexpr SlangInt    DXIL_TARGET_INDEX    = 1;
+  // constexpr const char* DXIL_TARGET_PROFILE  = "sm_6_5";
+
   // Global session initialization
 
   ComPtr<slang::IGlobalSession> globalSession;
@@ -104,18 +104,18 @@ void Optim::Shaders::CompileShaders()
       .profile = globalSession->findProfile(SPRIV_TARGET_PROFILE), 
       .flags = SLANG_TARGET_FLAG_GENERATE_WHOLE_PROGRAM
     },
-    {.format = SlangCompileTarget::SLANG_DXIL,  
-      .profile = globalSession->findProfile(DXIL_TARGET_PROFILE), 
-      .flags = SLANG_TARGET_FLAG_GENERATE_WHOLE_PROGRAM
-    }
+    // {.format = SlangCompileTarget::SLANG_DXIL,  
+    //   .profile = globalSession->findProfile(DXIL_TARGET_PROFILE), 
+    //   .flags = SLANG_TARGET_FLAG_GENERATE_WHOLE_PROGRAM
+    // }
   };
 
   if (targetDesc[SPIRV_TARGET_INDEX].profile == SlangProfileID::SLANG_PROFILE_UNKNOWN) {
     Debug::PrintWarning("Target profile [{}] not found", SPRIV_TARGET_PROFILE);
   }
-  if (targetDesc[DXIL_TARGET_INDEX].profile == SlangProfileID::SLANG_PROFILE_UNKNOWN) {
-    Debug::PrintWarning("Target profile [{}] not found", DXIL_TARGET_PROFILE);
-  }
+  // if (targetDesc[DXIL_TARGET_INDEX].profile == SlangProfileID::SLANG_PROFILE_UNKNOWN) {
+  //   Debug::PrintWarning("Target profile [{}] not found", DXIL_TARGET_PROFILE);
+  // }
   
   slang::SessionDesc sessionDesc      = {};
   sessionDesc.targets                 = targetDesc;
@@ -202,8 +202,6 @@ void Optim::Shaders::CompileShaders()
     }
   }
   
-  Debug::PrintLn("Composed {} modules into composite programs.", modules.size());
-
   // Link programs for each module.
   for(auto& mod : modules) {
     auto result = mod.composedProgram->link(mod.linkedProgram.writeRef(), diagnostics.writeRef());
@@ -211,8 +209,6 @@ void Optim::Shaders::CompileShaders()
       Debug::PrintWarning("Failed to link module {}. Diagnostics message: {}", mod.name, (const char*)diagnostics->getBufferPointer());
     }
   }
-
-  Debug::PrintLn("Compiling modules to target kernel code...");
 
   // Get target code and output to Shaders directory.
   for(auto& mod : modules) {
@@ -238,32 +234,29 @@ void Optim::Shaders::CompileShaders()
     outputFile.write(reinterpret_cast<const char*>(mod.sprivCode->getBufferPointer()), mod.sprivCode->getBufferSize());
     outputFile.close();
 
-    // DXIL requires to get the target code for each entry point.
-    // Use the linked program to get layout.
-    auto entryPointsCount = mod.linkedProgram->getLayout(DXIL_TARGET_INDEX, diagnostics.writeRef())->getEntryPointCount();
-    Debug::PrintLn("Module {} has {} entry points for DXIL target code.", mod.name, entryPointsCount);
-
-    for(SlangUInt i = 0; i < entryPointsCount; i++) {
-      // Get entry point reflection data.
-      auto entryPoint = mod.linkedProgram->getLayout(DXIL_TARGET_INDEX, diagnostics.writeRef())->getEntryPointByIndex(i);
-      auto entryPointName = entryPoint->getName();
-      ComPtr<slang::IBlob> dxilCode;
-
-      result = mod.linkedProgram->getEntryPointCode(i, DXIL_TARGET_INDEX, dxilCode.writeRef(), diagnostics.writeRef());
-      if(SLANG_FAILED(result)) {
-        Debug::PrintWarning("Failed to generate DXIL target kernel code for module {} entry point {}. Diagnostics message: {}", mod.name, entryPointName, (const char*)diagnostics->getBufferPointer());
-        continue;
-      }
-
-      // Output DXIL kernel code.
-      std::string   outputDxilFileName = "Shaders/" + std::string(mod.name) + "_" + std::string(entryPointName) + ".dxil";
-      std::ofstream outputDxilFile(outputDxilFileName, std::ios::binary);
-      if (!outputDxilFile) {
-        Debug::PrintWarning("Failed to open output file: {}", outputDxilFileName);
-        continue;
-      }
-      outputDxilFile.write(reinterpret_cast<const char*>(dxilCode->getBufferPointer()), dxilCode->getBufferSize());
-      outputDxilFile.close();
-    }
+    // // DXIL requires to get the target code for each entry point.
+    // // Use the linked program to get layout.
+    // auto entryPointsCount = mod.linkedProgram->getLayout(DXIL_TARGET_INDEX, diagnostics.writeRef())->getEntryPointCount();
+    // Debug::PrintLn("Module {} has {} entry points for DXIL target code.", mod.name, entryPointsCount);
+    // for(SlangUInt i = 0; i < entryPointsCount; i++) {
+    //   // Get entry point reflection data.
+    //   auto entryPoint = mod.linkedProgram->getLayout(DXIL_TARGET_INDEX, diagnostics.writeRef())->getEntryPointByIndex(i);
+    //   auto entryPointName = entryPoint->getName();
+    //   ComPtr<slang::IBlob> dxilCode;
+    //   result = mod.linkedProgram->getEntryPointCode(i, DXIL_TARGET_INDEX, dxilCode.writeRef(), diagnostics.writeRef());
+    //   if(SLANG_FAILED(result)) {
+    //     Debug::PrintWarning("Failed to generate DXIL target kernel code for module {} entry point {}. Diagnostics message: {}", mod.name, entryPointName, (const char*)diagnostics->getBufferPointer());
+    //     continue;
+    //   }
+    //   // Output DXIL kernel code.
+    //   std::string   outputDxilFileName = "Shaders/" + std::string(mod.name) + "_" + std::string(entryPointName) + ".dxil";
+    //   std::ofstream outputDxilFile(outputDxilFileName, std::ios::binary);
+    //   if (!outputDxilFile) {
+    //     Debug::PrintWarning("Failed to open output file: {}", outputDxilFileName);
+    //     continue;
+    //   }
+    //   outputDxilFile.write(reinterpret_cast<const char*>(dxilCode->getBufferPointer()), dxilCode->getBufferSize());
+    //   outputDxilFile.close();
+    // }
   }
 }
