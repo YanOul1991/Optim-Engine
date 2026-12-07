@@ -22,17 +22,6 @@
 #include <ranges>
 #include <vector>
 
-using namespace Optim;
-
-struct PipelineState final
-{
-
-};
-
-/**
- * Review global uses of classes and encapsulation.
- */
-
 class Renderer final
 {
  public:
@@ -86,97 +75,26 @@ class Renderer final
   };
 
   /**
-   * @brief
-   * Transfers the vertex data from a staging buffer into the dedicated
-   * device local vertex buffer.
+   * Initalizes the test vertex buffer using a staging buffer.
    */
   void InitalizeVertexBuffer();
+
+  /**
+   * Initalizes the test vertex buffer using a staging buffer.
+   */
   void InitializeIndexBuffer();
 
-//   // NEW Function
-//   // Must be called before creating the actual pipeline object.
-//   inline void CreateDescriptorSetLayoutAndPipelineLayout()
-//   {
-//     // Note:
-//     //  Slang refelection API could help implementing a flexible layout
-//     //  binding for different pipeline.
-//     vk::DescriptorSetLayoutBinding uBufferLayoutBinding = {
-//       .binding            = 0,                                  // Binding slot: 0 by default
-//       .descriptorType     = vk::DescriptorType::eUniformBuffer, // Resource type = uniform buffer / constant buffer
-//       .descriptorCount    = 1,                                  // Only one value to assign
-//       .stageFlags         = vk::ShaderStageFlagBits::eVertex,   // Used in the vertex shade stage only.
-//       .pImmutableSamplers = nullptr                             // "relevant for image sampling related descriptors,"
-//     };
-//     vk::DescriptorSetLayoutCreateInfo layoutInfo = {
-//       .bindingCount = 1,
-//       .pBindings    = &uBufferLayoutBinding
-//     };
-//     descriptorSetLayout = vk::raii::DescriptorSetLayout(device, layoutInfo);
-//     assert(descriptorSetLayout != nullptr && "[VulkanRHI] assertion failed: the 'descriptorSetLayout' object creatation failed and reference is null");
-//     vk::PipelineLayoutCreateInfo pipelineLayoutInfo = {
-//       .setLayoutCount         = 1,
-//       .pSetLayouts            = &*descriptorSetLayout,
-//       .pushConstantRangeCount = 0
-//     };
-//     pipelineLayout = vk::raii::PipelineLayout(device, pipelineLayoutInfo);
-//   }
-//   // NEW 
-//   inline void CreateDescriptorPool()
-//   {
-//     vk::DescriptorPoolSize poolSize = {
-//       .type            = vk::DescriptorType::eUniformBuffer,
-//       .descriptorCount = MAX_FRAMES_IN_FLIGHT                 // Allocate for each frame
-//     };
-//     vk::DescriptorPoolCreateInfo poolInfo = {
-//       .flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
-//       .maxSets       = MAX_FRAMES_IN_FLIGHT,
-//       .poolSizeCount = 1,
-//       .pPoolSizes    = &poolSize
-//     };
-//     descriptorPool = vk::raii::DescriptorPool(device, poolInfo);
-//   }
-//   // NEW
-//   inline void CreateDescriptorSets()
-//   {
-// #ifndef NDEBUG
-//     // Assert descriptor pool is valid at this point. 
-//     assert(descriptorPool      != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorPool' object is null");
-//     assert(descriptorSetLayout != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorSetLayout' object is null");
-// #endif
-//     std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, *descriptorSetLayout);
-//     vk::DescriptorSetAllocateInfo allocInfo = {
-//       .descriptorPool     = descriptorPool,
-//       .descriptorSetCount = static_cast<uint32_t>(layouts.size()),
-//       .pSetLayouts        = layouts.data()
-//     };
-//     descriptorSets = device.allocateDescriptorSets(allocInfo);
-//   }
+  /**
+   * Destroyes and creates a new swap chain. Currently called when the window
+   * is being resized.
+   */
+  void RecreateSwapChain();
 
-  // NEW
-  inline void UpdateUniformBuffer(int32 index, const vk::Extent2D& imageExtent) 
-  {
-    static auto startTime   = std::chrono::high_resolution_clock::now();
-    auto        currentTime = std::chrono::high_resolution_clock::now();
-    float       time        = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
-
-    UniformBufferObject cBuffer{};
-    // Model rotates clockwise on the Z axis.
-    cBuffer.model = glm::rotate(glm::mat4(1.0f), time * (glm::pi<float>() / 2), glm::vec3(0.0f, 0.0f, 1.0f));
-    cBuffer.view  = glm::lookAt(glm::vec3(0.0f, 1.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-    cBuffer.proj  = glm::perspective(glm::radians(50.0f), static_cast<float>(imageExtent.width) / static_cast<float>(imageExtent.height), 0.1f, 100.0f);
-
-    // NOTE:
-    //  GLM uses column-major layout, but Slang uses row-major like HLSL.
-    //  Could transpose before updating the buffer data, I opted to update the
-    //  slang compiler's settings to make matices layout as column-major to 
-    //  match glm's. This avoids extra transpose overhead on the host side.
-
-    // cBuffer.model = glm::transpose(cBuffer.model);
-    // cBuffer.view  = glm::transpose(cBuffer.view);
-    // cBuffer.proj  = glm::transpose(cBuffer.proj);
-
-    memcpy(uniformBuffers[index].pMappedMemory, &cBuffer, sizeof(cBuffer));
-  };
+  /**
+   * Updates the MVP UniformBuffer in the graphics pipeline. Currently makes
+   * the displayed rectangle spin.
+   */
+  void UpdateUniformBuffer(int32 index, const vk::Extent2D& imageExtent);
 
   /**
    * Performs main initializations for Renderer members.
@@ -209,7 +127,7 @@ class Renderer final
     physicalDevice = Optim::SelectVkPhysicalDevice(instance, surface);
 
     // Create logical device and render queue, with its index.
-    auto [outDevice, outRenderQueue, outRenderQueueIndex] = CreateVkDeviceAndQueue(physicalDevice, surface);
+    auto [outDevice, outRenderQueue, outRenderQueueIndex] = Optim::CreateVkDeviceAndQueue(physicalDevice, surface);
     device           = std::move(outDevice);
     renderQueue      = std::move(outRenderQueue);
     renderQueueIndex = outRenderQueueIndex;
@@ -411,13 +329,5 @@ class Renderer final
     
     // Advance frame index
     frameIndex = (frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
-  }
-
-  inline void RecreateSwapChain()
-  {
-    device.waitIdle();
-    swapChain.ImageViews().clear();
-    swapChain.SwapChain() = nullptr;
-    swapChain = std::move(Optim::SwapChainResource(device, physicalDevice, surface, pWindow));
   }
 };

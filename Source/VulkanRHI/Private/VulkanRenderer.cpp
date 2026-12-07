@@ -1,5 +1,14 @@
+/**
+ * TODO:
+ * -  Check if swap chain recreation could be optimized by not having to destroy
+ *    all older objects everytime the windows is resized.
+ */
+
 #include "VulkanRenderer.h"
 
+/**
+ * Initalizes the test vertex buffer using a staging buffer.
+ */
 void Renderer::InitalizeVertexBuffer()
 {
   static constexpr vk::BufferUsageFlags stageBufferUsage{
@@ -46,6 +55,9 @@ void Renderer::InitalizeVertexBuffer()
   renderQueue.waitIdle();
 }
 
+/**
+ * Initalizes the test index buffer using a staging buffer.
+ */
 void Renderer::InitializeIndexBuffer()
 {
   static constexpr vk::BufferUsageFlags stageBufferUsage{
@@ -91,3 +103,43 @@ void Renderer::InitializeIndexBuffer()
   renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
   renderQueue.waitIdle();
 }
+
+/**
+ * Destroyed and creates a new swap chain.
+ * Currently called when the window is being resized.
+ */
+void Renderer::RecreateSwapChain()
+{
+  device.waitIdle();
+  swapChain.ImageViews().clear();
+  swapChain.SwapChain() = nullptr;
+  swapChain             = std::move(Optim::SwapChainResource(device, physicalDevice, surface, pWindow));
+}
+
+/**
+ * Performs main initializations for Renderer members.
+ */
+void Renderer::UpdateUniformBuffer(int32 index, const vk::Extent2D& imageExtent)
+{
+  static auto startTime   = std::chrono::high_resolution_clock::now();
+  auto        currentTime = std::chrono::high_resolution_clock::now();
+  float       time        = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
+
+  UniformBufferObject cBuffer{};
+  // Model rotates clockwise on the Z axis.
+  cBuffer.model = glm::rotate(glm::mat4(1.0f), time * (glm::pi<float>() / 2), glm::vec3(0.0f, 0.0f, 1.0f));
+  cBuffer.view  = glm::lookAt(glm::vec3(0.0f, 1.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+  cBuffer.proj  = glm::perspective(glm::radians(50.0f), static_cast<float>(imageExtent.width) / static_cast<float>(imageExtent.height), 0.1f, 100.0f);
+
+  // NOTE:
+  //  GLM uses column-major layout, but Slang uses row-major like HLSL.
+  //  Could transpose before updating the buffer data, I opted to update the
+  //  slang compiler's settings to make matices layout as column-major to
+  //  match glm's. This avoids extra transpose overhead on the host side.
+
+  // cBuffer.model = glm::transpose(cBuffer.model);
+  // cBuffer.view  = glm::transpose(cBuffer.view);
+  // cBuffer.proj  = glm::transpose(cBuffer.proj);
+
+  memcpy(uniformBuffers[index].pMappedMemory, &cBuffer, sizeof(cBuffer));
+};
