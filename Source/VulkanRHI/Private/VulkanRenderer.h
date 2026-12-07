@@ -24,6 +24,11 @@
 
 using namespace Optim;
 
+struct PipelineState final
+{
+
+};
+
 /**
  * Review global uses of classes and encapsulation.
  */
@@ -88,75 +93,64 @@ class Renderer final
   void InitalizeVertexBuffer();
   void InitializeIndexBuffer();
 
-  // NEW Function
-  // Must be called before creating the actual pipeline object.
-  inline void CreateDescriptorSetLayoutAndPipelineLayout()
-  {
-    // Note:
-    //  Slang refelection API could help implementing a flexible layout
-    //  binding for different pipeline.
-    vk::DescriptorSetLayoutBinding uBufferLayoutBinding = {
-      .binding            = 0,                                  // Binding slot: 0 by default
-      .descriptorType     = vk::DescriptorType::eUniformBuffer, // Resource type = uniform buffer / constant buffer
-      .descriptorCount    = 1,                                  // Only one value to assign
-      .stageFlags         = vk::ShaderStageFlagBits::eVertex,   // Used in the vertex shade stage only.
-      .pImmutableSamplers = nullptr                             // "relevant for image sampling related descriptors,"
-    };
-
-    vk::DescriptorSetLayoutCreateInfo layoutInfo = {
-      .bindingCount = 1,
-      .pBindings    = &uBufferLayoutBinding
-    };
-
-    descriptorSetLayout = vk::raii::DescriptorSetLayout(device, layoutInfo);
-
-    assert(descriptorSetLayout != nullptr && "[VulkanRHI] assertion failed: the 'descriptorSetLayout' object creatation failed and reference is null");
-    
-    vk::PipelineLayoutCreateInfo pipelineLayoutInfo = {
-      .setLayoutCount         = 1,
-      .pSetLayouts            = &*descriptorSetLayout,
-      .pushConstantRangeCount = 0
-    };
-    
-    pipelineLayout = vk::raii::PipelineLayout(device, pipelineLayoutInfo);
-  }
-
-  // NEW 
-  inline void CreateDescriptorPool()
-  {
-    vk::DescriptorPoolSize poolSize = {
-      .type            = vk::DescriptorType::eUniformBuffer,
-      .descriptorCount = MAX_FRAMES_IN_FLIGHT                 // Allocate for each frame
-    };
-
-    vk::DescriptorPoolCreateInfo poolInfo = {
-      .flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
-      .maxSets       = MAX_FRAMES_IN_FLIGHT,
-      .poolSizeCount = 1,
-      .pPoolSizes    = &poolSize
-    };
-
-    descriptorPool = vk::raii::DescriptorPool(device, poolInfo);
-  }
-
-  // NEW
-  inline void CreateDescriptorSets()
-  {
-#ifndef NDEBUG
-    // Assert descriptor pool is valid at this point. 
-    assert(descriptorPool      != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorPool' object is null");
-    assert(descriptorSetLayout != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorSetLayout' object is null");
-#endif
-    std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, *descriptorSetLayout);
-
-    vk::DescriptorSetAllocateInfo allocInfo = {
-      .descriptorPool     = descriptorPool,
-      .descriptorSetCount = static_cast<uint32_t>(layouts.size()),
-      .pSetLayouts        = layouts.data()
-    };
-
-    descriptorSets = device.allocateDescriptorSets(allocInfo);
-  }
+//   // NEW Function
+//   // Must be called before creating the actual pipeline object.
+//   inline void CreateDescriptorSetLayoutAndPipelineLayout()
+//   {
+//     // Note:
+//     //  Slang refelection API could help implementing a flexible layout
+//     //  binding for different pipeline.
+//     vk::DescriptorSetLayoutBinding uBufferLayoutBinding = {
+//       .binding            = 0,                                  // Binding slot: 0 by default
+//       .descriptorType     = vk::DescriptorType::eUniformBuffer, // Resource type = uniform buffer / constant buffer
+//       .descriptorCount    = 1,                                  // Only one value to assign
+//       .stageFlags         = vk::ShaderStageFlagBits::eVertex,   // Used in the vertex shade stage only.
+//       .pImmutableSamplers = nullptr                             // "relevant for image sampling related descriptors,"
+//     };
+//     vk::DescriptorSetLayoutCreateInfo layoutInfo = {
+//       .bindingCount = 1,
+//       .pBindings    = &uBufferLayoutBinding
+//     };
+//     descriptorSetLayout = vk::raii::DescriptorSetLayout(device, layoutInfo);
+//     assert(descriptorSetLayout != nullptr && "[VulkanRHI] assertion failed: the 'descriptorSetLayout' object creatation failed and reference is null");
+//     vk::PipelineLayoutCreateInfo pipelineLayoutInfo = {
+//       .setLayoutCount         = 1,
+//       .pSetLayouts            = &*descriptorSetLayout,
+//       .pushConstantRangeCount = 0
+//     };
+//     pipelineLayout = vk::raii::PipelineLayout(device, pipelineLayoutInfo);
+//   }
+//   // NEW 
+//   inline void CreateDescriptorPool()
+//   {
+//     vk::DescriptorPoolSize poolSize = {
+//       .type            = vk::DescriptorType::eUniformBuffer,
+//       .descriptorCount = MAX_FRAMES_IN_FLIGHT                 // Allocate for each frame
+//     };
+//     vk::DescriptorPoolCreateInfo poolInfo = {
+//       .flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
+//       .maxSets       = MAX_FRAMES_IN_FLIGHT,
+//       .poolSizeCount = 1,
+//       .pPoolSizes    = &poolSize
+//     };
+//     descriptorPool = vk::raii::DescriptorPool(device, poolInfo);
+//   }
+//   // NEW
+//   inline void CreateDescriptorSets()
+//   {
+// #ifndef NDEBUG
+//     // Assert descriptor pool is valid at this point. 
+//     assert(descriptorPool      != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorPool' object is null");
+//     assert(descriptorSetLayout != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorSetLayout' object is null");
+// #endif
+//     std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, *descriptorSetLayout);
+//     vk::DescriptorSetAllocateInfo allocInfo = {
+//       .descriptorPool     = descriptorPool,
+//       .descriptorSetCount = static_cast<uint32_t>(layouts.size()),
+//       .pSetLayouts        = layouts.data()
+//     };
+//     descriptorSets = device.allocateDescriptorSets(allocInfo);
+//   }
 
   // NEW
   inline void UpdateUniformBuffer(int32 index, const vk::Extent2D& imageExtent) 
@@ -235,7 +229,9 @@ class Renderer final
     auto ShaderModule     = Optim::CreateVkShaderModule(shadercode, device);
     auto shaderStagesInfo = Optim::CreateVkPipelineShaderStageCreateInfoList(ShaderModule);
 
-    CreateDescriptorSetLayoutAndPipelineLayout();
+    descriptorSetLayout = Optim::CreateDescriptorSetLayout(device);
+    pipelineLayout      = Optim::CreatePipelineLayout(device, descriptorSetLayout);
+    // CreateDescriptorSetLayoutAndPipelineLayout();
     
     pipeline = Optim::CreateVkPipeline(device, swapChain.ImageFormat().format, shaderStagesInfo, pipelineLayout);
     if (pipeline == nullptr) {
@@ -276,9 +272,9 @@ class Renderer final
         uniformBuffers.emplace_back(std::move(tempUniformBuffer));
     }
 
-    // Create then populate descriptors sets
-    CreateDescriptorPool();
-    CreateDescriptorSets();
+    // Create descriptor pool and populate sets.
+    descriptorPool = Optim::CreateDescriptorPool(device);
+    descriptorSets = Optim::CreateDescriptorSets(device, descriptorPool, descriptorSetLayout);
 
     for (int32 i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
       vk::DescriptorBufferInfo bufferInfo = {
@@ -386,6 +382,7 @@ class Renderer final
       .signalSemaphoreCount = 1,
       .pSignalSemaphores    = &(*swapChain.RenderFinishedSemaphore()[imageIndex])
     };
+    
     renderQueue.submit(submitInfo, *currentFrame.InFlightFence());
 
     /**
@@ -397,7 +394,6 @@ class Renderer final
      * And wait for the swap chain image's render finished semaphore's to be
      * signaled before starting presentation operations.
      */
-
     const vk::PresentInfoKHR presentInfo = {
       .waitSemaphoreCount = 1,
       .pWaitSemaphores    = &(*swapChain.RenderFinishedSemaphore()[imageIndex]),
@@ -405,6 +401,7 @@ class Renderer final
       .pSwapchains        = &(*swapChain.SwapChain()),
       .pImageIndices      = &imageIndex
     };
+
     result = renderQueue.presentKHR(presentInfo);
 
     if (result == vk::Result::eSuboptimalKHR || result == vk::Result::eErrorOutOfDateKHR || frameBufferResized) {
@@ -416,14 +413,9 @@ class Renderer final
     frameIndex = (frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
   }
 
-  inline void WaitForDeviceIdle()
-  {
-    device.waitIdle();
-  }
-
   inline void RecreateSwapChain()
   {
-    WaitForDeviceIdle();
+    device.waitIdle();
     swapChain.ImageViews().clear();
     swapChain.SwapChain() = nullptr;
     swapChain = std::move(Optim::SwapChainResource(device, physicalDevice, surface, pWindow));

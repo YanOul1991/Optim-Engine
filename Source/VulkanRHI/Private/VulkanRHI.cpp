@@ -70,7 +70,7 @@ void VulkanRHI::DrawFrame()
 
 void VulkanRHI::Cleanup()
 {
-  renderer->WaitForDeviceIdle();
+  renderer->device.waitIdle();
 }
 
 void VulkanRHI::ResizeWindow()

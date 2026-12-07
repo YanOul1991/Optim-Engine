@@ -51,10 +51,23 @@ std::vector<vk::PipelineShaderStageCreateInfo> CreateVkPipelineShaderStageCreate
  */
 [[nodiscard]]
 vk::raii::Pipeline CreateVkPipeline(
-  const vk::raii::Device& device, 
-  const vk::Format& colorAttachmentFormat, 
+  const vk::raii::Device&                               device,
+  const vk::Format&                                     colorAttachmentFormat,
   const std::vector<vk::PipelineShaderStageCreateInfo>& stagesInfo,
-  const vk::raii::PipelineLayout& pipelineLayout
-);
+  const vk::raii::PipelineLayout&                       pipelineLayout);
 
-} // namespace Optim::Vk
+[[nodiscard]]
+vk::raii::DescriptorSetLayout CreateDescriptorSetLayout(const vk::raii::Device& device);
+
+[[nodiscard]]
+vk::raii::PipelineLayout CreatePipelineLayout(const vk::raii::Device& device, const vk::raii::DescriptorSetLayout& descriptorSetLayout);
+
+[[nodiscard]]
+vk::raii::DescriptorPool CreateDescriptorPool(const vk::raii::Device& device);
+
+[[nodiscard]]
+std::vector<vk::raii::DescriptorSet> CreateDescriptorSets(
+  const vk::raii::Device&              device,
+  const vk::raii::DescriptorPool&      descriptorPool,
+  const vk::raii::DescriptorSetLayout& descriptorSetLayout);
+} // namespace Optim

@@ -12,7 +12,7 @@ std::vector<char> Optim::LoadCompiledShader(const char* filename)
   if (!file.is_open()) {
     throw std::runtime_error("Failed to open shader file.");
   }
-
+  
   std::vector<char> buffer(file.tellg());
   file.seekg(0, std::ios::beg);
   file.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
@@ -235,4 +235,88 @@ vk::raii::Pipeline Optim::CreateVkPipeline(
   };
 
   return vk::raii::Pipeline(device, nullptr, pipelineCreateInfoChain.get<vk::GraphicsPipelineCreateInfo>());
+}
+
+/**
+ * 
+ */
+vk::raii::DescriptorSetLayout Optim::CreateDescriptorSetLayout(const vk::raii::Device& device)
+{
+  // Note:
+  //  Slang refelection API could help implementing a flexible layout
+  //  binding for different pipeline.
+  vk::DescriptorSetLayoutBinding uBufferLayoutBinding = {
+    .binding            = 0,                                  // Binding slot: 0 by default
+    .descriptorType     = vk::DescriptorType::eUniformBuffer, // Resource type = uniform buffer / constant buffer
+    .descriptorCount    = 1,                                  // Only one value to assign
+    .stageFlags         = vk::ShaderStageFlagBits::eVertex,   // Used in the vertex shade stage only.
+    .pImmutableSamplers = nullptr                             // "relevant for image sampling related descriptors,"
+  };
+
+  vk::DescriptorSetLayoutCreateInfo layoutInfo = {
+    .bindingCount = 1,
+    .pBindings    = &uBufferLayoutBinding
+  };
+
+  return vk::raii::DescriptorSetLayout(device, layoutInfo);
+}
+
+/**
+ * 
+ */
+vk::raii::PipelineLayout Optim::CreatePipelineLayout(const vk::raii::Device& device, const vk::raii::DescriptorSetLayout& descriptorSetLayout)
+{
+  assert(descriptorSetLayout != nullptr && "[VulkanRHI] assertion failed: the 'descriptorSetLayout' object creatation failed and reference is null");
+
+  vk::PipelineLayoutCreateInfo pipelineLayoutInfo = {
+    .setLayoutCount         = 1,
+    .pSetLayouts            = &*descriptorSetLayout,
+    .pushConstantRangeCount = 0
+  };
+
+  return vk::raii::PipelineLayout(device, pipelineLayoutInfo);
+}
+
+/**
+ * 
+ */
+vk::raii::DescriptorPool Optim::CreateDescriptorPool(const vk::raii::Device& device)
+{
+  constexpr uint32 MAX_FRAMES_IN_FLIGHT = 2;
+
+  vk::DescriptorPoolSize poolSize = {
+    .type            = vk::DescriptorType::eUniformBuffer,
+    .descriptorCount = MAX_FRAMES_IN_FLIGHT // Allocate for each frame
+  };
+
+  vk::DescriptorPoolCreateInfo poolInfo = {
+    .flags         = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
+    .maxSets       = MAX_FRAMES_IN_FLIGHT,
+    .poolSizeCount = 1,
+    .pPoolSizes    = &poolSize
+  };
+
+  return vk::raii::DescriptorPool(device, poolInfo);
+}
+
+/**
+ * 
+ */
+std::vector<vk::raii::DescriptorSet> Optim::CreateDescriptorSets(const vk::raii::Device& device, const vk::raii::DescriptorPool& descriptorPool, const vk::raii::DescriptorSetLayout& descriptorSetLayout)
+{
+  constexpr uint32 MAX_FRAMES_IN_FLIGHT = 2;
+#ifndef NDEBUG
+  // Assert descriptor pool is valid at this point.
+  assert(descriptorPool != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorPool' object is null");
+  assert(descriptorSetLayout != nullptr && "[VulkanRHI - Renderer::CreateDescriptorSets()] assertion failed: the 'descriptorSetLayout' object is null");
+#endif
+  std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, *descriptorSetLayout);
+
+  vk::DescriptorSetAllocateInfo allocInfo = {
+    .descriptorPool     = descriptorPool,
+    .descriptorSetCount = static_cast<uint32_t>(layouts.size()),
+    .pSetLayouts        = layouts.data()
+  };
+
+  return device.allocateDescriptorSets(allocInfo);
 }
