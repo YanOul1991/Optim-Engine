@@ -58,6 +58,8 @@ class Renderer final
   size_t                            frameIndex;
   bool                              frameBufferResized = false;
 
+  
+
   VertexBuffer vertexBuffer = nullptr;
   GpuBuffer    indexBuffer  = nullptr;
 
@@ -69,7 +71,6 @@ class Renderer final
     {   { 0.5f, 0.5f }, { 0.0f, 0.0f, 1.0f } },
     {  { -0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f } }
   };
-
   std::vector<uint32> indices = {
     0, 1, 2, 2, 3, 0
   };
@@ -200,7 +201,6 @@ class Renderer final
         .offset = 0,
         .range  = sizeof(UniformBufferObject)
       };
-
       vk::WriteDescriptorSet descriptorWrite = {
         .dstSet          = descriptorSets[i],
         .dstBinding      = 0,
@@ -212,8 +212,101 @@ class Renderer final
 
       device.updateDescriptorSets(descriptorWrite, {});
     }
+    
+    /**
+     * TESTING
+     * 
+     * The code below serves as testing a more procedural and efficient memory 
+     * allocation logic than what is currently used.
+     * 
+     * All objects are local to the current function and will be destroyes once
+     * function ends.
+     */
+
+    auto testVertexBuffer = OE::VK::CreateBuffer(
+      device,
+      BinSize(testVertices),
+      vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
+      vk::SharingMode::eExclusive);
+
+    auto testIndexBuffer = OE::VK::CreateBuffer(
+      device,
+      BinSize(indices),
+      vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
+      vk::SharingMode::eExclusive);
+
+    auto testConstantBuffer = OE::VK::CreateBuffer(
+      device,
+      sizeof(UniformBufferObject),
+      vk::BufferUsageFlagBits::eUniformBuffer,
+      vk::SharingMode::eExclusive);
+
+    assert(testVertexBuffer != nullptr && "Failed to create 'testVertexBuffer' object.");
+    assert(testIndexBuffer != nullptr && "Failed to create 'testIndexBuffer' object.");
+    assert(testConstantBuffer != nullptr && "Failed to create 'testConstantBuffer' object.");
+
+    auto vertexMemReq = testVertexBuffer.getMemoryRequirements();
+    auto indexMemReq  = testIndexBuffer.getMemoryRequirements();
+    auto constMemReq  = testConstantBuffer.getMemoryRequirements();
+    
+    // Info for vertex buffer
+    Debug::PrintLn("Vertex Buffer Memory requirements info:");
+    Debug::PrintLn("  Size:             {}", vertexMemReq.size);
+    Debug::PrintLn("  Alignement:       {}", vertexMemReq.alignment);
+    Debug::PrintLn("  Memory Type Bits: {}", vertexMemReq.memoryTypeBits);
+    // Info for index buffer
+    Debug::PrintLn("Index Buffer Memory requirements info:");
+    Debug::PrintLn("  Size:             {}", indexMemReq.size);
+    Debug::PrintLn("  Alignement:       {}", indexMemReq.alignment);
+    Debug::PrintLn("  Memory Type Bits: {}", indexMemReq.memoryTypeBits);
+    // Info for constant buffer
+    Debug::PrintLn("Constant Buffer Memory requirements info:");
+    Debug::PrintLn("  Size:             {}", constMemReq.size);
+    Debug::PrintLn("  Alignement:       {}", constMemReq.alignment);
+    Debug::PrintLn("  Memory Type Bits: {}", constMemReq.memoryTypeBits);
+
+    uint32 vertexBufferMemIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, vertexMemReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
+    uint32 indexBufferMemIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, indexMemReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
+    uint32 constBufferMemIndex  = OE::VK::FindMemoryTypeIndex(
+      physicalDevice,
+      vertexMemReq.memoryTypeBits,
+      vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
+
+    Debug::PrintLn("Best Index for Vertex buffer {}", vertexBufferMemIndex);
+    Debug::PrintLn("Best Index for Index buffer {}", indexBufferMemIndex);
+    Debug::PrintLn("Best Index for Constant buffer {}", constBufferMemIndex);
+
+    // Vertex and index buffer alignement logic.
+    uint64 totalSize = 0;
+    // Add VertexBuffer
+    totalSize = OE::VK::AlignOffset(totalSize, vertexMemReq.alignment);
+    totalSize += vertexMemReq.size;
+    // Add index Buffer.
+    totalSize = OE::VK::AlignOffset(totalSize, indexMemReq.alignment);
+    totalSize += indexMemReq.size;
+
+    Debug::PrintLn("Total required memory size {}", totalSize);
+
+#ifndef NDEBUG
+    assert(vertexBufferMemIndex == indexBufferMemIndex && "[VulkanRHI] Assertion Failure: Vertex and Index buffer do not share the same memory type index");
+#endif
+    // Allocate Vk::raii::DeviceMemory
+    vk::raii::DeviceMemory deviceMemory = OE::VK::AllocateDeviceMemory(device, totalSize, vertexBufferMemIndex);
+
+    if (deviceMemory != nullptr) {
+      Debug::PrintLn("Sucessfully create VkDeviceMemory for multiple buffers.");
+    }
+    else {
+      Debug::PrintWarning("Failed to create VkDeviceMemory for multiple buffers");
+    }
+
+    // TODO: 
+    // Find logic to bind each buffer.
   }
 
+  /**
+   * Renders the scene.
+   */
   void DrawFrame()
   {
     if (frameBufferResized) {
