@@ -56,15 +56,18 @@ class Renderer final
   size_t                            frameIndex;
   bool                              frameBufferResized = false;
 
-  vk::raii::Buffer              vertexBuffer = nullptr;        // Vertex Buffer
-  vk::raii::Buffer              indexBuffer  = nullptr;        // Index Buffer
-  std::vector<vk::raii::Buffer> uniformBuffers2;               // Uniform Buffers, one per frame.
-  void*                         uniformBuffersMaped = nullptr; // Mapped memory pointers for uniform buffers.
+  vk::raii::Buffer vertexBuffer = nullptr; // Vertex Buffer
+  vk::raii::Buffer indexBuffer  = nullptr; // Index Buffer
+
+  // Uniform Buffers, one per frame.
+  std::vector<vk::raii::Buffer> uniformBuffers;                 
+  std::vector<uint64>           uniformBuffersOffsets;
+  void*                         uniformBuffersMapped = nullptr; // Mapped memory pointers for uniform buffers.
 
   vk::raii::DeviceMemory deviceMemory            = nullptr;
   vk::raii::DeviceMemory hostVisibleDeviceMemory = nullptr;
 
-  std::vector<GpuBuffer> uniformBuffers;  // List of uniform buffers, one per frame in flight
+  // std::vector<GpuBuffer> uniformBuffers;  // List of uniform buffers, one per frame in flight
 
   // BufferData _test_vertexBuffer;
   // TEST FIELD
@@ -171,17 +174,17 @@ class Renderer final
     InitializeUniformBuffers();
 
     // Create Uniform buffers
-    for (int32 i = 0; i < OE::VK::MAX_FRAMES_IN_FLIGHT; i++) {
-      GpuBuffer tempUniformBuffer(
-        device,
-        physicalDevice,
-        sizeof(UniformBufferObject),
-        vk::BufferUsageFlagBits::eUniformBuffer,
-        vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
-        // Cache mapped memory in pointer. Less expensive than per frame mapping.
-        tempUniformBuffer.pMappedMemory = tempUniformBuffer.deviceMemory.mapMemory(0, sizeof(UniformBufferObject));
-        uniformBuffers.emplace_back(std::move(tempUniformBuffer));
-    }
+    // for (int32 i = 0; i < OE::VK::MAX_FRAMES_IN_FLIGHT; i++) {
+    //   GpuBuffer tempUniformBuffer(
+    //     device,
+    //     physicalDevice,
+    //     sizeof(UniformBufferObject),
+    //     vk::BufferUsageFlagBits::eUniformBuffer,
+    //     vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
+    //     // Cache mapped memory in pointer. Less expensive than per frame mapping.
+    //     tempUniformBuffer.pMappedMemory = tempUniformBuffer.deviceMemory.mapMemory(0, sizeof(UniformBufferObject));
+    //     uniformBuffers.emplace_back(std::move(tempUniformBuffer));
+    // }
 
     // Create descriptor pool and populate sets.
     descriptorPool = Optim::CreateDescriptorPool(device);
@@ -189,7 +192,7 @@ class Renderer final
 
     for (int32 i = 0; i < OE::VK::MAX_FRAMES_IN_FLIGHT; i++) {
       vk::DescriptorBufferInfo bufferInfo = {
-        .buffer = uniformBuffers[i].buffer,
+        .buffer = uniformBuffers[i],
         .offset = 0,
         .range  = sizeof(UniformBufferObject)
       };

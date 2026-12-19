@@ -136,38 +136,38 @@ void Renderer::InitializeUniformBuffers()
 #ifndef NDEBUG
     assert(buffer != nullptr && "[VulkanRHI] Assertion Failure: Failed to create constant buffer");
 #endif
-    uniformBuffers2.emplace_back(std::move(buffer));
+    uniformBuffers.emplace_back(std::move(buffer));
   }
 
   // Get memory requirements and get memory type index.
-  vk::MemoryRequirements memReq       = uniformBuffers2[0].getMemoryRequirements();
+  vk::MemoryRequirements memReq       = uniformBuffers[0].getMemoryRequirements();
   uint32                 memTypeIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, memPropertyFlags);
 
   Debug::PrintLn("[Constant Buffer] Size: {}, Alignement: {}, Memory Type Index: {}", memReq.size, memReq.alignment, memTypeIndex);
 
   uint64              totalSize = 0; // Total required device memory size.
-  std::vector<uint32> offsets;       // Offset for each uniformBuffer.
+  // std::vector<uint32> offsets;       // Offset for each uniformBuffer.
 
-  for (size_t i = 0; i < uniformBuffers2.size(); i++) {
-    offsets.push_back(OE::VK::AlignOffset(totalSize, memReq.alignment));
-    Debug::PrintLn("[Alignement Push] Current total size, aligned to {}", totalSize, offsets.back());
-    totalSize = offsets.back() + memReq.size;
+  for (size_t i = 0; i < uniformBuffers.size(); i++) {
+    uniformBuffersOffsets.push_back(OE::VK::AlignOffset(totalSize, memReq.alignment));
+    Debug::PrintLn("[Alignement Push] Current total size, aligned to {}", totalSize, uniformBuffersOffsets.back());
+    totalSize = uniformBuffersOffsets.back() + memReq.size;
   }
 
   Debug::PrintLn("Total required size for 2 constant buffers: {}", totalSize);
 
   // Allocate device memory and map memory
   hostVisibleDeviceMemory = OE::VK::AllocateDeviceMemory(device, totalSize, memTypeIndex);
-  uniformBuffersMaped     = hostVisibleDeviceMemory.mapMemory(0, totalSize);
+  uniformBuffersMapped     = hostVisibleDeviceMemory.mapMemory(0, totalSize);
 
 #ifndef NDEBUG
   assert(hostVisibleDeviceMemory != nullptr && "[VulkanRHI] Assertion Failure: Failed to create hostVisibleDeviceMemory");
-  assert(uniformBuffersMaped != nullptr && "[VulkanRHI] Assertion Failure: Failed to map hostVisibleDeviceMemory");
+  assert(uniformBuffersMapped != nullptr && "[VulkanRHI] Assertion Failure: Failed to map hostVisibleDeviceMemory");
 #endif
 
   // Bind buffers
-  for (size_t i = 0; i < uniformBuffers2.size(); i++) {
-    uniformBuffers2[i].bindMemory(*hostVisibleDeviceMemory, offsets[i]);
+  for (size_t i = 0; i < uniformBuffers.size(); i++) {
+    uniformBuffers[i].bindMemory(*hostVisibleDeviceMemory, uniformBuffersOffsets[i]);
   }
 }
 
@@ -207,5 +207,7 @@ void Renderer::UpdateUniformBuffer(int32 index, const vk::Extent2D& imageExtent)
   // cBuffer.view  = glm::transpose(cBuffer.view);
   // cBuffer.proj  = glm::transpose(cBuffer.proj);
 
-  memcpy(uniformBuffers[index].pMappedMemory, &cBuffer, sizeof(cBuffer));
+  void* dst = static_cast<std::byte*>(uniformBuffersMapped) + uniformBuffersOffsets[index];
+
+  memcpy(dst, &cBuffer, sizeof(cBuffer));
 };
