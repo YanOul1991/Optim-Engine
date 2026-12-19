@@ -1,9 +1,12 @@
 #pragma once
 
+
 #include "Core/CoreMinimal.h"
 #include "Core/Debug/Debug.h"
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+
+#include <vector>
 
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #define VULKAN_HPP_HANDLE_ERROR_OUT_OF_DATE_AS_SUCCESS
@@ -76,3 +79,18 @@ struct UniformBufferObject
   glm::mat4 view;
   glm::mat4 proj;
 };
+
+namespace OE::VK::TEST
+{
+
+inline std::vector<Vertex> square_vertices = {
+  { { -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
+  {  { 0.5f, -0.5f }, { 0.0f, 1.0f, 0.0f } },
+  {   { 0.5f, 0.5f }, { 0.0f, 0.0f, 1.0f } },
+  {  { -0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f } }
+};
+inline std::vector<uint32> square_indices = {
+  0, 1, 2, 2, 3, 0
+};
+
+} // namespace OE::VK::TEST

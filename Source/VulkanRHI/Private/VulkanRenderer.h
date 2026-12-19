@@ -68,27 +68,27 @@ class Renderer final
 
   // BufferData _test_vertexBuffer;
   // TEST FIELD
-  std::vector<Vertex> testVertices = {
-    { { -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
-    {  { 0.5f, -0.5f }, { 0.0f, 1.0f, 0.0f } },
-    {   { 0.5f, 0.5f }, { 0.0f, 0.0f, 1.0f } },
-    {  { -0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f } }
-  };
-  std::vector<uint32> indices = {
-    0, 1, 2, 2, 3, 0
-  };
+  // std::vector<Vertex> testVertices = {
+  //   { { -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
+  //   {  { 0.5f, -0.5f }, { 0.0f, 1.0f, 0.0f } },
+  //   {   { 0.5f, 0.5f }, { 0.0f, 0.0f, 1.0f } },
+  //   {  { -0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f } }
+  // };
+  // std::vector<uint32> indices = {
+  //   0, 1, 2, 2, 3, 0
+  // };
 
   /**
    * Initalizes the test vertex buffer using a staging buffer.
+   [[deprecated]]
+   void InitalizeVertexBuffer();
    */
-  [[deprecated]]
-  void InitalizeVertexBuffer();
 
   /**
    * Initalizes the test vertex buffer using a staging buffer.
+   [[deprecated]]
+   void InitializeIndexBuffer();
    */
-  [[deprecated]]
-  void InitializeIndexBuffer();
 
   /**
    * Initialized both Vertex and Index buffers.
@@ -208,14 +208,14 @@ class Renderer final
     // Allocate Vertex buffer.
     vertexBuffer = OE::VK::CreateBuffer(
       device,
-      BinSize(testVertices),
+      BinSize(OE::VK::TEST::square_vertices),
       vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
       vk::SharingMode::eExclusive);
 
     // Allocate Index buffer
     indexBuffer = OE::VK::CreateBuffer(
       device,
-      BinSize(indices),
+      BinSize(OE::VK::TEST::square_indices),
       vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
       vk::SharingMode::eExclusive);
 
@@ -317,7 +317,7 @@ class Renderer final
     
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0, *descriptorSets[frameIndex], nullptr);
     
-    commandBuffer.drawIndexed(static_cast<uint32>(indices.size()), 1, 0, 0, 0);
+    commandBuffer.drawIndexed(static_cast<uint32>(OE::VK::TEST::square_indices.size()), 1, 0, 0, 0);
 
     currentFrame.End(swapChain.Images()[imageIndex]);
 

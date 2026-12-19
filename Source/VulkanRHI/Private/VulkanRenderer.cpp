@@ -8,117 +8,117 @@
 
 /**
  * New version of InitializeVertexBuffer function.
+ void Renderer::InitalizeVertexBuffer()
+ {
+   static constexpr vk::BufferUsageFlags stageBufferUsage = {
+     vk::BufferUsageFlagBits::eTransferSrc
+   };
+   static constexpr vk::MemoryPropertyFlags stageBufferMemProperties = {
+     vk::MemoryPropertyFlagBits::eHostVisible |
+     vk::MemoryPropertyFlagBits::eHostCoherent
+   };
+ 
+   // Create VkBuffer object.
+   vk::raii::Buffer stagingBuffer = OE::VK::CreateBuffer(device, BinSize(OE::VK::TEST::square_vertices), stageBufferUsage, vk::SharingMode::eExclusive);
+ 
+   vk::MemoryRequirements memReq = stagingBuffer.getMemoryRequirements();
+ 
+   // Get required memory index.
+   uint32 memIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, stageBufferMemProperties);
+ 
+   // Allocate device memory and bind buffer to it.
+   vk::raii::DeviceMemory stagingDeviceMemory = OE::VK::AllocateDeviceMemory(device, memReq.size, memIndex);
+   stagingBuffer.bindMemory(*stagingDeviceMemory, 0);
+ 
+   // Map device memory, copy vertex data to memory, then unmap memory.
+   void* mappedMemory = stagingDeviceMemory.mapMemory(0, BinSize(OE::VK::TEST::square_vertices));
+   memcpy(mappedMemory, OE::VK::TEST::square_vertices.data(), BinSize(OE::VK::TEST::square_vertices));
+   stagingDeviceMemory.unmapMemory();
+ 
+   // Create temporary command pool & command buffer for buffer transfer
+   vk::CommandPoolCreateInfo poolInfo{
+     .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
+     .queueFamilyIndex = renderQueueIndex
+   };
+ 
+   vk::raii::CommandPool cmdPool = vk::raii::CommandPool(device, poolInfo);
+ 
+   vk::CommandBufferAllocateInfo allocInfo{
+     .commandPool        = cmdPool,
+     .level              = vk::CommandBufferLevel::ePrimary,
+     .commandBufferCount = 1
+   };
+ 
+   vk::raii::CommandBuffer cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
+ 
+   // Start recording commands to copy vertex data from staging memory
+   // to device local memory buffers.
+   cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
+   cmdBuf.copyBuffer(*stagingBuffer, *vertexBuffer, vk::BufferCopy(0, 0, BinSize(OE::VK::TEST::square_vertices)));
+   cmdBuf.end();
+ 
+   // Submit work to queue then, simply wait for it to be idle. (Could use a fence as well)
+   renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
+   renderQueue.waitIdle();
+ }
  */
-void Renderer::InitalizeVertexBuffer()
-{
-  static constexpr vk::BufferUsageFlags stageBufferUsage = {
-    vk::BufferUsageFlagBits::eTransferSrc
-  };
-  static constexpr vk::MemoryPropertyFlags stageBufferMemProperties = {
-    vk::MemoryPropertyFlagBits::eHostVisible |
-    vk::MemoryPropertyFlagBits::eHostCoherent
-  };
-
-  // Create VkBuffer object.
-  vk::raii::Buffer stagingBuffer = OE::VK::CreateBuffer(device, BinSize(testVertices), stageBufferUsage, vk::SharingMode::eExclusive);
-
-  vk::MemoryRequirements memReq = stagingBuffer.getMemoryRequirements();
-
-  // Get required memory index.
-  uint32 memIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, stageBufferMemProperties);
-
-  // Allocate device memory and bind buffer to it.
-  vk::raii::DeviceMemory stagingDeviceMemory = OE::VK::AllocateDeviceMemory(device, memReq.size, memIndex);
-  stagingBuffer.bindMemory(*stagingDeviceMemory, 0);
-
-  // Map device memory, copy vertex data to memory, then unmap memory.
-  void* mappedMemory = stagingDeviceMemory.mapMemory(0, BinSize(testVertices));
-  memcpy(mappedMemory, testVertices.data(), BinSize(testVertices));
-  stagingDeviceMemory.unmapMemory();
-
-  // Create temporary command pool & command buffer for buffer transfer
-  vk::CommandPoolCreateInfo poolInfo{
-    .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
-    .queueFamilyIndex = renderQueueIndex
-  };
-
-  vk::raii::CommandPool cmdPool = vk::raii::CommandPool(device, poolInfo);
-
-  vk::CommandBufferAllocateInfo allocInfo{
-    .commandPool        = cmdPool,
-    .level              = vk::CommandBufferLevel::ePrimary,
-    .commandBufferCount = 1
-  };
-
-  vk::raii::CommandBuffer cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
-
-  // Start recording commands to copy vertex data from staging memory
-  // to device local memory buffers.
-  cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-  cmdBuf.copyBuffer(*stagingBuffer, *vertexBuffer, vk::BufferCopy(0, 0, BinSize(testVertices)));
-  cmdBuf.end();
-
-  // Submit work to queue then, simply wait for it to be idle. (Could use a fence as well)
-  renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
-  renderQueue.waitIdle();
-}
 
 /**
  * New version of InitializeIndexBuffer function.
+ void Renderer::InitializeIndexBuffer()
+ {
+   static constexpr vk::BufferUsageFlags stageBufferUsage = {
+     vk::BufferUsageFlagBits::eTransferSrc
+   };
+   static constexpr vk::MemoryPropertyFlags stageBufferMemProperties = {
+     vk::MemoryPropertyFlagBits::eHostVisible |
+     vk::MemoryPropertyFlagBits::eHostCoherent
+   };
+ 
+   // Create VkBuffer object.
+   vk::raii::Buffer stagingBuffer = OE::VK::CreateBuffer(device, BinSize(OE::VK::TEST::square_indices), stageBufferUsage, vk::SharingMode::eExclusive);
+ 
+   vk::MemoryRequirements memReq = stagingBuffer.getMemoryRequirements();
+ 
+   // Get required memory index.
+   uint32 memIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, stageBufferMemProperties);
+ 
+   // Allocate device memory and bind buffer to it.
+   vk::raii::DeviceMemory stagingDeviceMemory = OE::VK::AllocateDeviceMemory(device, memReq.size, memIndex);
+   stagingBuffer.bindMemory(*stagingDeviceMemory, 0);
+ 
+   // Map device memory, copy vertex data to memory, then unmap memory.
+   void* mappedMemory = stagingDeviceMemory.mapMemory(0, BinSize(OE::VK::TEST::square_indices));
+   memcpy(mappedMemory, OE::VK::TEST::square_indices.data(), BinSize(OE::VK::TEST::square_indices));
+   stagingDeviceMemory.unmapMemory();
+ 
+   // Create temporary command pool & command buffer for buffer transfer
+   vk::CommandPoolCreateInfo poolInfo{
+     .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
+     .queueFamilyIndex = renderQueueIndex
+   };
+ 
+   vk::raii::CommandPool cmdPool = vk::raii::CommandPool(device, poolInfo);
+ 
+   vk::CommandBufferAllocateInfo allocInfo{
+     .commandPool        = cmdPool,
+     .level              = vk::CommandBufferLevel::ePrimary,
+     .commandBufferCount = 1
+   };
+ 
+   vk::raii::CommandBuffer cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
+ 
+   // Start recording commands to copy vertex data from staging memory
+   // to device local memory buffers.
+   cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
+   cmdBuf.copyBuffer(*stagingBuffer, *indexBuffer, vk::BufferCopy(0, 0, BinSize(OE::VK::TEST::square_indices)));
+   cmdBuf.end();
+ 
+   // Submit work to queue then, simply wait for it to be idle. (Could use a fence as well)
+   renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
+   renderQueue.waitIdle();
+ }
  */
-void Renderer::InitializeIndexBuffer()
-{
-  static constexpr vk::BufferUsageFlags stageBufferUsage = {
-    vk::BufferUsageFlagBits::eTransferSrc
-  };
-  static constexpr vk::MemoryPropertyFlags stageBufferMemProperties = {
-    vk::MemoryPropertyFlagBits::eHostVisible |
-    vk::MemoryPropertyFlagBits::eHostCoherent
-  };
-
-  // Create VkBuffer object.
-  vk::raii::Buffer stagingBuffer = OE::VK::CreateBuffer(device, BinSize(indices), stageBufferUsage, vk::SharingMode::eExclusive);
-
-  vk::MemoryRequirements memReq = stagingBuffer.getMemoryRequirements();
-
-  // Get required memory index.
-  uint32 memIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, stageBufferMemProperties);
-
-  // Allocate device memory and bind buffer to it.
-  vk::raii::DeviceMemory stagingDeviceMemory = OE::VK::AllocateDeviceMemory(device, memReq.size, memIndex);
-  stagingBuffer.bindMemory(*stagingDeviceMemory, 0);
-
-  // Map device memory, copy vertex data to memory, then unmap memory.
-  void* mappedMemory = stagingDeviceMemory.mapMemory(0, BinSize(indices));
-  memcpy(mappedMemory, indices.data(), BinSize(indices));
-  stagingDeviceMemory.unmapMemory();
-
-  // Create temporary command pool & command buffer for buffer transfer
-  vk::CommandPoolCreateInfo poolInfo{
-    .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
-    .queueFamilyIndex = renderQueueIndex
-  };
-
-  vk::raii::CommandPool cmdPool = vk::raii::CommandPool(device, poolInfo);
-
-  vk::CommandBufferAllocateInfo allocInfo{
-    .commandPool        = cmdPool,
-    .level              = vk::CommandBufferLevel::ePrimary,
-    .commandBufferCount = 1
-  };
-
-  vk::raii::CommandBuffer cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
-
-  // Start recording commands to copy vertex data from staging memory
-  // to device local memory buffers.
-  cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-  cmdBuf.copyBuffer(*stagingBuffer, *indexBuffer, vk::BufferCopy(0, 0, BinSize(indices)));
-  cmdBuf.end();
-
-  // Submit work to queue then, simply wait for it to be idle. (Could use a fence as well)
-  renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
-  renderQueue.waitIdle();
-}
 
 void Renderer::InitVertexAndIndexBuffers()
 {
@@ -130,7 +130,7 @@ void Renderer::InitVertexAndIndexBuffers()
     vk::MemoryPropertyFlagBits::eHostCoherent
   };
 
-  uint64 bufferSize = std::max(BinSize(testVertices), BinSize(indices));
+  uint64 bufferSize = std::max(BinSize(OE::VK::TEST::square_vertices), BinSize(OE::VK::TEST::square_indices));
 
   // Create VkBuffer object and get its requirements.
   vk::raii::Buffer       stagingBuffer = OE::VK::CreateBuffer(device, bufferSize, stageBufferUsage, vk::SharingMode::eExclusive);
@@ -144,7 +144,7 @@ void Renderer::InitVertexAndIndexBuffers()
   stagingBuffer.bindMemory(*stagingDeviceMemory, 0);
 
   // Map device memory
-  void* mappedMemory = stagingDeviceMemory.mapMemory(0, BinSize(testVertices));
+  void* mappedMemory = stagingDeviceMemory.mapMemory(0, BinSize(OE::VK::TEST::square_vertices));
 
   // Create temporary command pool & command buffer for buffer transfer
   vk::CommandPoolCreateInfo poolInfo = {
@@ -163,21 +163,21 @@ void Renderer::InitVertexAndIndexBuffers()
   vk::raii::CommandBuffer cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
 
   // Update data for vertex data
-  memcpy(mappedMemory, testVertices.data(), BinSize(testVertices));
+  memcpy(mappedMemory, OE::VK::TEST::square_vertices.data(), BinSize(OE::VK::TEST::square_vertices));
 
   // Record commands and submit
   cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-  cmdBuf.copyBuffer(*stagingBuffer, *vertexBuffer, vk::BufferCopy(0, 0, BinSize(testVertices)));
+  cmdBuf.copyBuffer(*stagingBuffer, *vertexBuffer, vk::BufferCopy(0, 0, BinSize(OE::VK::TEST::square_vertices)));
   cmdBuf.end();
   renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
   renderQueue.waitIdle();
 
   // Update for index data
-  memcpy(mappedMemory, indices.data(), BinSize(indices));
+  memcpy(mappedMemory, OE::VK::TEST::square_indices.data(), BinSize(OE::VK::TEST::square_indices));
 
   // Record commands and submit.
   cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-  cmdBuf.copyBuffer(*stagingBuffer, *indexBuffer, vk::BufferCopy(0, 0, BinSize(indices)));
+  cmdBuf.copyBuffer(*stagingBuffer, *indexBuffer, vk::BufferCopy(0, 0, BinSize(OE::VK::TEST::square_indices)));
   cmdBuf.end();
   renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
   renderQueue.waitIdle();
