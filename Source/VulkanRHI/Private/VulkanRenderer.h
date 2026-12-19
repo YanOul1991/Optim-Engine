@@ -25,7 +25,7 @@
 class Renderer final
 {
  public:
-  static constexpr inline int32 MAX_FRAMES_IN_FLIGHT = 2;
+  // static constexpr inline int32 MAX_FRAMES_IN_FLIGHT = 2;
   
   // SDL_Window pointer, only focusing on single window application so we make 
   // it a simple member variable.
@@ -52,15 +52,18 @@ class Renderer final
 
   vk::raii::Pipeline                   pipeline = nullptr;
 
-  
   std::vector<Optim::FrameRenderer> frames;
   size_t                            frameIndex;
   bool                              frameBufferResized = false;
-  
-  // Testing for vertex and index buffer creation.
-  vk::raii::DeviceMemory deviceMemory  = nullptr;
-  vk::raii::Buffer       vertexBuffer = nullptr;
-  vk::raii::Buffer       indexBuffer  = nullptr;
+
+  vk::raii::Buffer              vertexBuffer = nullptr;        // Vertex Buffer
+  vk::raii::Buffer              indexBuffer  = nullptr;        // Index Buffer
+  std::vector<vk::raii::Buffer> uniformBuffers2;               // Uniform Buffers, one per frame.
+  void*                         uniformBuffersMaped = nullptr; // Mapped memory pointers for uniform buffers.
+
+  vk::raii::DeviceMemory deviceMemory            = nullptr;
+  vk::raii::DeviceMemory hostVisibleDeviceMemory = nullptr;
+
   std::vector<GpuBuffer> uniformBuffers;  // List of uniform buffers, one per frame in flight
 
   // BufferData _test_vertexBuffer;
@@ -84,6 +87,8 @@ class Renderer final
    * Initalizes the test vertex buffer using a staging buffer.
    */
   void InitializeIndexBuffer();
+
+  void InitializeUniformBuffers();
 
   /**
    * Destroyes and creates a new swap chain. Currently called when the window
@@ -157,14 +162,16 @@ class Renderer final
     }
     
     // Create FrameResources objects
-    for (int32 i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+    for (int32 i = 0; i < OE::VK::MAX_FRAMES_IN_FLIGHT; i++) {
       auto frame = Optim::FrameRenderer(device);
       frame.CmdResources() = Optim::CommandResources(device, renderQueueIndex);
       frames.emplace_back(std::move(frame));
     }
 
+    InitializeUniformBuffers();
+
     // Create Uniform buffers
-    for (int32 i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+    for (int32 i = 0; i < OE::VK::MAX_FRAMES_IN_FLIGHT; i++) {
       GpuBuffer tempUniformBuffer(
         device,
         physicalDevice,
@@ -180,7 +187,7 @@ class Renderer final
     descriptorPool = Optim::CreateDescriptorPool(device);
     descriptorSets = Optim::CreateDescriptorSets(device, descriptorPool, descriptorSetLayout);
 
-    for (int32 i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+    for (int32 i = 0; i < OE::VK::MAX_FRAMES_IN_FLIGHT; i++) {
       vk::DescriptorBufferInfo bufferInfo = {
         .buffer = uniformBuffers[i].buffer,
         .offset = 0,
@@ -197,16 +204,9 @@ class Renderer final
 
       device.updateDescriptorSets(descriptorWrite, {});
     }
-    
-    /**
-     * TESTING
-     * 
-     * The code below serves as testing a more procedural and efficient memory 
-     * allocation logic than what is currently used.
-     * 
-     * All objects are local to the current function and will be destroyes once
-     * function ends.
-     */
+  
+
+    // Vertex and Index buffers ressources allocation. 
 
     // Allocate Vertex buffer.
     vertexBuffer = OE::VK::CreateBuffer(
@@ -232,21 +232,21 @@ class Renderer final
     vk::MemoryRequirements  indexMemReq  = indexBuffer.getMemoryRequirements();
     
     // Info for vertex buffer
-    Debug::PrintLn("Vertex Buffer Memory requirements info:");
-    Debug::PrintLn("  Size:             {}", vertexMemReq.size);
-    Debug::PrintLn("  Alignement:       {}", vertexMemReq.alignment);
-    Debug::PrintLn("  Memory Type Bits: {}", vertexMemReq.memoryTypeBits);
-    // Info for index buffer
-    Debug::PrintLn("Index Buffer Memory requirements info:");
-    Debug::PrintLn("  Size:             {}", indexMemReq.size);
-    Debug::PrintLn("  Alignement:       {}", indexMemReq.alignment);
-    Debug::PrintLn("  Memory Type Bits: {}", indexMemReq.memoryTypeBits);
+    // Debug::PrintLn("Vertex Buffer Memory requirements info:");
+    // Debug::PrintLn("  Size:             {}", vertexMemReq.size);
+    // Debug::PrintLn("  Alignement:       {}", vertexMemReq.alignment);
+    // Debug::PrintLn("  Memory Type Bits: {}", vertexMemReq.memoryTypeBits);
+    // // Info for index buffer
+    // Debug::PrintLn("Index Buffer Memory requirements info:");
+    // Debug::PrintLn("  Size:             {}", indexMemReq.size);
+    // Debug::PrintLn("  Alignement:       {}", indexMemReq.alignment);
+    // Debug::PrintLn("  Memory Type Bits: {}", indexMemReq.memoryTypeBits);
 
     uint32 vertexBufferMemIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, vertexMemReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
     uint32 indexBufferMemIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, indexMemReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
 
-    Debug::PrintLn("Best Index for Vertex buffer {}", vertexBufferMemIndex);
-    Debug::PrintLn("Best Index for Index buffer {}", indexBufferMemIndex);
+    // Debug::PrintLn("Best Index for Vertex buffer {}", vertexBufferMemIndex);
+    // Debug::PrintLn("Best Index for Index buffer {}", indexBufferMemIndex);
 
     uint64 vertexOffset = 0;
     uint64 indexOffset  = 0;
@@ -260,8 +260,7 @@ class Renderer final
     indexOffset = OE::VK::AlignOffset(totalSize, indexMemReq.alignment);
     totalSize   = indexOffset + indexMemReq.size;
 
-    // Debug debug print.
-    Debug::PrintLn("VertexBuffer offset: {}, Index Buffer offset: {}, Total Size: {}", vertexOffset, indexOffset, totalSize);
+    // Debug::PrintLn("VertexBuffer offset: {}, Index Buffer offset: {}, Total Size: {}", vertexOffset, indexOffset, totalSize);
 
 #ifndef NDEBUG
     assert(vertexBufferMemIndex == indexBufferMemIndex && "[VulkanRHI] Assertion Failure: Vertex and Index buffer do not share the same memory type index");
@@ -398,6 +397,6 @@ class Renderer final
     }
     
     // Advance frame index
-    frameIndex = (frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
+    frameIndex = (frameIndex + 1) % OE::VK::MAX_FRAMES_IN_FLIGHT;
   }
 };

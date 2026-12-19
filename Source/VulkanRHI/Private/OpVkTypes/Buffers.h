@@ -41,7 +41,7 @@ vk::raii::DeviceMemory AllocateDeviceMemory(const vk::raii::Device& device, vk::
  * Create a `vk::raii::Buffer` object.
  */
 [[nodiscard]]
-vk::raii::Buffer CreateBuffer(const vk::raii::Device& device, VkDeviceSize size, vk::BufferUsageFlags usageFlags, vk::SharingMode sharingMode);
+vk::raii::Buffer CreateBuffer(const vk::raii::Device& device, VkDeviceSize size, vk::BufferUsageFlags usageFlags, vk::SharingMode sharingMode = vk::SharingMode::eExclusive);
 
 /**
  * Finds the most appropriate memory type for a VkBuffer object and returns the index of the memory type.

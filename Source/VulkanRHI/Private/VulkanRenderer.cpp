@@ -120,6 +120,57 @@ void Renderer::InitializeIndexBuffer()
   renderQueue.waitIdle();
 }
 
+void Renderer::InitializeUniformBuffers()
+{
+  static constexpr vk::BufferUsageFlags usageFlags = {
+    vk::BufferUsageFlagBits::eUniformBuffer
+  };
+  static constexpr vk::MemoryPropertyFlags memPropertyFlags = {
+    vk::MemoryPropertyFlagBits::eHostVisible |
+    vk::MemoryPropertyFlagBits::eHostCoherent
+  };
+
+  // Create both constant buffers.
+  for (size_t i = 0; i < OE::VK::MAX_FRAMES_IN_FLIGHT; i++) {
+    vk::raii::Buffer buffer = OE::VK::CreateBuffer(device, sizeof(UniformBufferObject), usageFlags);
+#ifndef NDEBUG
+    assert(buffer != nullptr && "[VulkanRHI] Assertion Failure: Failed to create constant buffer");
+#endif
+    uniformBuffers2.emplace_back(std::move(buffer));
+  }
+
+  // Get memory requirements and get memory type index.
+  vk::MemoryRequirements memReq       = uniformBuffers2[0].getMemoryRequirements();
+  uint32                 memTypeIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, memPropertyFlags);
+
+  Debug::PrintLn("[Constant Buffer] Size: {}, Alignement: {}, Memory Type Index: {}", memReq.size, memReq.alignment, memTypeIndex);
+
+  uint64              totalSize = 0; // Total required device memory size.
+  std::vector<uint32> offsets;       // Offset for each uniformBuffer.
+
+  for (size_t i = 0; i < uniformBuffers2.size(); i++) {
+    offsets.push_back(OE::VK::AlignOffset(totalSize, memReq.alignment));
+    Debug::PrintLn("[Alignement Push] Current total size, aligned to {}", totalSize, offsets.back());
+    totalSize = offsets.back() + memReq.size;
+  }
+
+  Debug::PrintLn("Total required size for 2 constant buffers: {}", totalSize);
+
+  // Allocate device memory and map memory
+  hostVisibleDeviceMemory = OE::VK::AllocateDeviceMemory(device, totalSize, memTypeIndex);
+  uniformBuffersMaped     = hostVisibleDeviceMemory.mapMemory(0, totalSize);
+
+#ifndef NDEBUG
+  assert(hostVisibleDeviceMemory != nullptr && "[VulkanRHI] Assertion Failure: Failed to create hostVisibleDeviceMemory");
+  assert(uniformBuffersMaped != nullptr && "[VulkanRHI] Assertion Failure: Failed to map hostVisibleDeviceMemory");
+#endif
+
+  // Bind buffers
+  for (size_t i = 0; i < uniformBuffers2.size(); i++) {
+    uniformBuffers2[i].bindMemory(*hostVisibleDeviceMemory, offsets[i]);
+  }
+}
+
 /**
  * Destroyed and creates a new swap chain.
  * Currently called when the window is being resized.
