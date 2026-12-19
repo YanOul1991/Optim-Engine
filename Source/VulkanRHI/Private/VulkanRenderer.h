@@ -3,7 +3,7 @@
 #include "Core/CoreMinimal.h"
 #include "OpVkCommon/Minimal.h"
 #include "OpVkCore/OpVkCore.h"
-#include "OpVkDebug/Debug.h"
+#include "OpVkCommon/Debug.h"
 #include "OpVkTypes/Buffers.h"
 #include "OpVkTypes/CommandContext.h"
 #include "OpVkTypes/SwapChainContext.h"
@@ -112,7 +112,7 @@ class Renderer final
 
     // Create VkDebugUtilsMessengerEXT object if validation layers are enabled
     if constexpr (OE::VK::ENABLE_VALIDATION_LAYERS) {
-      debugMessenger = Optim::VK::Debug::CreateVkDebugUtilsMessengerEXT(instance);
+      debugMessenger = OE::VK::DEBUG::CreateVkDebugUtilsMessengerEXT(instance);
       if (debugMessenger == nullptr) {
         throw std::runtime_error("VkDebugUtilsMessengerEXT Initalization FAILURE");
       }

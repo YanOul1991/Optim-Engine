@@ -4,7 +4,7 @@
 
 #include <iostream>
 
-namespace Optim::VK::Debug
+namespace OE::VK::DEBUG
 {
 
 /**
@@ -73,10 +73,10 @@ inline vk::raii::DebugUtilsMessengerEXT CreateVkDebugUtilsMessengerEXT(const vk:
   constexpr vk::DebugUtilsMessengerCreateInfoEXT debugUtilsMessengerCreateInfoEXT{
     .messageSeverity = severityFlags,
     .messageType     = messageTypeFlags,
-    .pfnUserCallback = &Optim::VK::Debug::DebugCallback
+    .pfnUserCallback = &OE::VK::DEBUG::DebugCallback
   };
 
   return instance.createDebugUtilsMessengerEXT(debugUtilsMessengerCreateInfoEXT);
 }
 
-} // namespace Optim::VK::Debug
+} // namespace OE::VK::DEBUG

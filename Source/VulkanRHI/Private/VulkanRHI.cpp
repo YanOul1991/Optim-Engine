@@ -6,7 +6,7 @@
 
 #include "OpVkCommon/Minimal.h"
 #include "OpVkCore/OpVkCore.h"
-#include "OpVkDebug/Debug.h"
+#include "OpVkCommon/Debug.h"
 #include "OpVkTypes/CommandContext.h"
 #include "OpVkTypes/SwapChainContext.h"
 #include "VulkanRenderer.h"
