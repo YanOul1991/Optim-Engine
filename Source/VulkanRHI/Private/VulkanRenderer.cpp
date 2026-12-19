@@ -7,107 +7,9 @@
 #include "VulkanRenderer.h"
 
 /**
- * Initalizes the test vertex buffer using a staging buffer.
- */
-// void Renderer::InitalizeVertexBuffer()
-// {
-//   // static constexpr vk::BufferUsageFlags stageBufferUsage{
-//   //   vk::BufferUsageFlagBits::eTransferSrc
-//   // };
-//   // static constexpr vk::MemoryPropertyFlags stageBufferMemoryProperties{
-//   //   vk::MemoryPropertyFlagBits::eHostVisible |
-//   //   vk::MemoryPropertyFlagBits::eHostCoherent
-//   // };
-
-//   // GpuBuffer stagingBuffer(
-//   //   device,
-//   //   physicalDevice,
-//   //   BinSize(testVertices),
-//   //   stageBufferUsage,
-//   //   stageBufferMemoryProperties);
-
-//   // stagingBuffer.Map(testVertices.data(), BinSize(testVertices));
-
-//   // // Create temporary command pool & command buffer for buffer transfer
-//   // vk::CommandPoolCreateInfo poolInfo{
-//   //   .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
-//   //   .queueFamilyIndex = renderQueueIndex
-//   // };
-
-//   // vk::raii::CommandPool cmdPool = vk::raii::CommandPool(device, poolInfo);
-
-//   // vk::CommandBufferAllocateInfo allocInfo{
-//   //   .commandPool        = cmdPool,
-//   //   .level              = vk::CommandBufferLevel::ePrimary,
-//   //   .commandBufferCount = 1
-//   // };
-
-//   // vk::raii::CommandBuffer cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
-
-//   // // Record command to copy from staging buffer to vertex buffer
-//   // cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-//   // cmdBuf.copyBuffer(*stagingBuffer.Buffer(), *vertexBuffer.Buffer(), vk::BufferCopy(0, 0, BinSize(testVertices)));
-//   // cmdBuf.end();
-
-//   // // Submit work to queue then, simply wait for it to be idle. (Could use a fence as well)
-//   // renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
-
-//   // renderQueue.waitIdle();
-// }
-
-// /**
-//  * Initalizes the test index buffer using a staging buffer.
-//  */
-// void Renderer::InitializeIndexBuffer()
-// {
-//   // static constexpr vk::BufferUsageFlags stageBufferUsage{
-//   //   vk::BufferUsageFlagBits::eTransferSrc
-//   // };
-//   // static constexpr vk::MemoryPropertyFlags stageBufferMemoryProperties{
-//   //   vk::MemoryPropertyFlagBits::eHostVisible |
-//   //   vk::MemoryPropertyFlagBits::eHostCoherent
-//   // };
-
-//   // GpuBuffer stagingBuffer(
-//   //   device,
-//   //   physicalDevice,
-//   //   BinSize(testVertices),
-//   //   stageBufferUsage,
-//   //   stageBufferMemoryProperties);
-
-//   // // Map index buffer data
-//   // stagingBuffer.Map(indices.data(), BinSize(indices));
-
-//   // // Create temporary command pool & command buffer for buffer transfer
-//   // vk::CommandPoolCreateInfo poolInfo{
-//   //   .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
-//   //   .queueFamilyIndex = renderQueueIndex
-//   // };
-
-//   // auto cmdPool = vk::raii::CommandPool(device, poolInfo);
-
-//   // vk::CommandBufferAllocateInfo allocInfo{
-//   //   .commandPool        = cmdPool,
-//   //   .level              = vk::CommandBufferLevel::ePrimary,
-//   //   .commandBufferCount = 1
-//   // };
-
-//   // auto cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
-
-//   // // Record command to copy from staging buffer to vertex buffer
-//   // cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-//   // cmdBuf.copyBuffer(*stagingBuffer.Buffer(), *indexBuffer.Buffer(), vk::BufferCopy(0, 0, BinSize(indices)));
-//   // cmdBuf.end();
-
-//   // // Submit work to queue then, simply wait for it to be idle. (Could use a fence as well)
-//   // renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
-//   // renderQueue.waitIdle();
-// }
-
-/**
  * New version of InitializeVertexBuffer function.
  */
-void Renderer::InitalizeVertexBuffer2()
+void Renderer::InitalizeVertexBuffer()
 {
   static constexpr vk::BufferUsageFlags stageBufferUsage = {
     vk::BufferUsageFlagBits::eTransferSrc
@@ -153,7 +55,7 @@ void Renderer::InitalizeVertexBuffer2()
   // Start recording commands to copy vertex data from staging memory
   // to device local memory buffers.
   cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-  cmdBuf.copyBuffer(*stagingBuffer, *vertexBuffer2, vk::BufferCopy(0, 0, BinSize(testVertices)));
+  cmdBuf.copyBuffer(*stagingBuffer, *vertexBuffer, vk::BufferCopy(0, 0, BinSize(testVertices)));
   cmdBuf.end();
 
   // Submit work to queue then, simply wait for it to be idle. (Could use a fence as well)
@@ -164,7 +66,7 @@ void Renderer::InitalizeVertexBuffer2()
 /**
  * New version of InitializeIndexBuffer function.
  */
-void Renderer::InitializeIndexBuffer2()
+void Renderer::InitializeIndexBuffer()
 {
   static constexpr vk::BufferUsageFlags stageBufferUsage = {
     vk::BufferUsageFlagBits::eTransferSrc
@@ -210,7 +112,7 @@ void Renderer::InitializeIndexBuffer2()
   // Start recording commands to copy vertex data from staging memory
   // to device local memory buffers.
   cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-  cmdBuf.copyBuffer(*stagingBuffer, *indexBuffer2, vk::BufferCopy(0, 0, BinSize(indices)));
+  cmdBuf.copyBuffer(*stagingBuffer, *indexBuffer, vk::BufferCopy(0, 0, BinSize(indices)));
   cmdBuf.end();
 
   // Submit work to queue then, simply wait for it to be idle. (Could use a fence as well)

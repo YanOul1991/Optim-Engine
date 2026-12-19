@@ -127,7 +127,7 @@ vk::raii::Instance Optim::CreateVkInstance(const vk::raii::Context& context)
   }
 
   // Add "VK_EXT_debug_utils" extension if validation layers are enabled
-  if constexpr (Optim::VK::enableValidationLayers) {
+  if constexpr (OE::VK::ENABLE_VALIDATION_LAYERS) {
     requiredExtensions.push_back(vk::EXTDebugUtilsExtensionName);
   }
 
@@ -142,7 +142,7 @@ vk::raii::Instance Optim::CreateVkInstance(const vk::raii::Context& context)
   std::vector<const char*> requiredLayers;
 
   // Add "VK_LAYER_KHRONOS_validation" if validation layers are enabled
-  if constexpr (Optim::VK::enableValidationLayers) {
+  if constexpr (OE::VK::ENABLE_VALIDATION_LAYERS) {
     requiredLayers.push_back("VK_LAYER_KHRONOS_validation");
   }
 
@@ -162,13 +162,13 @@ vk::raii::Instance Optim::CreateVkInstance(const vk::raii::Context& context)
     }
   }
 
-  // auto appInfo = Optim::VK::GetApplicationInfoStruct();
+  // auto appInfo = OE::VK::GetApplicationInfoStruct();
   vk::ApplicationInfo appInfo{
     .pApplicationName   = "Vulkan Learning",
     .applicationVersion = VK_MAKE_VERSION(0, 0, 1),
     .pEngineName        = "Optim Engine",
     .engineVersion      = VK_MAKE_VERSION(0, 0, 1),
-    .apiVersion         = Optim::VK::ApiVersion
+    .apiVersion         = OE::VK::VULKAN_API_VERSION
   };
 
   // Once the list for extension and layer have been generated, the appropriate
@@ -255,7 +255,7 @@ vk::raii::PhysicalDevice Optim::SelectVkPhysicalDevice(const vk::raii::Instance&
 
     // Verify support for Vulkan 1.4 API. If the API is not supported then the
     // GPU cannot be used.
-    bool supportsVulkan1_4 = (properties.apiVersion >= Optim::VK::ApiVersion);
+    bool supportsVulkan1_4 = (properties.apiVersion >= OE::VK::VULKAN_API_VERSION);
 
     bool supportsReqQueueFamily = false;
     for (uint32 qfpIndex = 0; qfpIndex < queueFamiliyProperties.size(); qfpIndex++) {

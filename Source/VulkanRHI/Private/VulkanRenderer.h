@@ -59,8 +59,8 @@ class Renderer final
   
   // Testing for vertex and index buffer creation.
   vk::raii::DeviceMemory deviceMemory  = nullptr;
-  vk::raii::Buffer       vertexBuffer2 = nullptr;
-  vk::raii::Buffer       indexBuffer2  = nullptr;
+  vk::raii::Buffer       vertexBuffer = nullptr;
+  vk::raii::Buffer       indexBuffer  = nullptr;
   std::vector<GpuBuffer> uniformBuffers;  // List of uniform buffers, one per frame in flight
 
   // BufferData _test_vertexBuffer;
@@ -78,22 +78,12 @@ class Renderer final
   /**
    * Initalizes the test vertex buffer using a staging buffer.
    */
-  // void InitalizeVertexBuffer();
+  void InitalizeVertexBuffer();
 
   /**
    * Initalizes the test vertex buffer using a staging buffer.
    */
-  // void InitializeIndexBuffer();
-
-  /**
-   * Initalizes the test vertex buffer using a staging buffer.
-   */
-  void InitalizeVertexBuffer2();
-
-  /**
-   * Initalizes the test vertex buffer using a staging buffer.
-   */
-  void InitializeIndexBuffer2();
+  void InitializeIndexBuffer();
 
   /**
    * Destroyes and creates a new swap chain. Currently called when the window
@@ -121,7 +111,7 @@ class Renderer final
     }
 
     // Create VkDebugUtilsMessengerEXT object if validation layers are enabled
-    if constexpr (Optim::VK::enableValidationLayers) {
+    if constexpr (OE::VK::ENABLE_VALIDATION_LAYERS) {
       debugMessenger = Optim::VK::Debug::CreateVkDebugUtilsMessengerEXT(instance);
       if (debugMessenger == nullptr) {
         throw std::runtime_error("VkDebugUtilsMessengerEXT Initalization FAILURE");
@@ -219,27 +209,27 @@ class Renderer final
      */
 
     // Allocate Vertex buffer.
-    vertexBuffer2 = OE::VK::CreateBuffer(
+    vertexBuffer = OE::VK::CreateBuffer(
       device,
       BinSize(testVertices),
       vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
       vk::SharingMode::eExclusive);
 
     // Allocate Index buffer
-    indexBuffer2 = OE::VK::CreateBuffer(
+    indexBuffer = OE::VK::CreateBuffer(
       device,
       BinSize(indices),
       vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
       vk::SharingMode::eExclusive);
 
 #ifndef NDEBUG
-    assert(vertexBuffer2 != nullptr && "Failed to create 'vertexBuffer2' object.");
-    assert(indexBuffer2 != nullptr && "Failed to create 'indexBuffer2' object.");
+    assert(vertexBuffer != nullptr && "Failed to create 'vertexBuffer' object.");
+    assert(indexBuffer != nullptr && "Failed to create 'indexBuffer' object.");
 #endif
 
     // Get memory requirements for buffers.
-    vk::MemoryRequirements  vertexMemReq = vertexBuffer2.getMemoryRequirements();
-    vk::MemoryRequirements  indexMemReq  = indexBuffer2.getMemoryRequirements();
+    vk::MemoryRequirements  vertexMemReq = vertexBuffer.getMemoryRequirements();
+    vk::MemoryRequirements  indexMemReq  = indexBuffer.getMemoryRequirements();
     
     // Info for vertex buffer
     Debug::PrintLn("Vertex Buffer Memory requirements info:");
@@ -282,13 +272,13 @@ class Renderer final
     assert(deviceMemory != nullptr && "[VulkanRHI] Assertion Failure: Failed to create vk device memory");
 #endif
     // Bind buffers.
-    vertexBuffer2.bindMemory(*deviceMemory, vertexOffset);
-    indexBuffer2.bindMemory(*deviceMemory, indexOffset);
+    vertexBuffer.bindMemory(*deviceMemory, vertexOffset);
+    indexBuffer.bindMemory(*deviceMemory, indexOffset);
 
     Debug::PrintLn("Buffers bound to device memory.");
 
-    InitalizeVertexBuffer2(); 
-    InitializeIndexBuffer2();
+    InitalizeVertexBuffer(); 
+    InitializeIndexBuffer();
   }
 
   /**
@@ -340,9 +330,9 @@ class Renderer final
 
     commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, *pipeline);
     
-    commandBuffer.bindVertexBuffers(0, *vertexBuffer2, {0});
+    commandBuffer.bindVertexBuffers(0, *vertexBuffer, {0});
     
-    commandBuffer.bindIndexBuffer(*indexBuffer2, 0, vk::IndexType::eUint32);
+    commandBuffer.bindIndexBuffer(*indexBuffer, 0, vk::IndexType::eUint32);
     
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0, *descriptorSets[frameIndex], nullptr);
     

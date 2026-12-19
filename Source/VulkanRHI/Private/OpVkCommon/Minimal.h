@@ -25,18 +25,18 @@
   _CLASS_& operator=(const _CLASS_&) = delete;  \
   _CLASS_(std::nullptr_t){};
 
-namespace Optim::VK
+namespace OE::VK
 {
 
-constexpr uint32 ApiVersion = vk::ApiVersion14;
+constexpr uint32 VULKAN_API_VERSION = vk::ApiVersion14;
 
 #if defined(NDEBUG)
-constexpr bool enableValidationLayers = false;
+constexpr bool ENABLE_VALIDATION_LAYERS = false;
 #else
-constexpr bool enableValidationLayers = true;
+constexpr bool ENABLE_VALIDATION_LAYERS = true;
 #endif
 
-constexpr int32 maxFramesInFlight = 2;
+constexpr int32 MAX_FRAMES_IN_FLIGHT = 2;
 
 constexpr vk::ApplicationInfo GetApplicationInfoStruct()
 {
@@ -45,11 +45,11 @@ constexpr vk::ApplicationInfo GetApplicationInfoStruct()
   appInfo.applicationVersion = VK_MAKE_VERSION(0, 0, 1);
   appInfo.pEngineName        = "Optim Engine";
   appInfo.engineVersion      = VK_MAKE_VERSION(0, 0, 1);
-  appInfo.apiVersion         = Optim::VK::ApiVersion;
+  appInfo.apiVersion         = VULKAN_API_VERSION;
   return appInfo;
 }
 
-} // namespace Optim::VK
+} // namespace OE::VK
 
 struct Vertex
 {
