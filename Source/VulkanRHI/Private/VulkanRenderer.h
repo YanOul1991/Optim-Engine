@@ -52,16 +52,16 @@ class Renderer final
 
   vk::raii::Pipeline                   pipeline = nullptr;
 
-  std::vector<GpuBuffer> uniformBuffers;  // NEW List of uniform buffers, one per frame in flight
-
+  
   std::vector<Optim::FrameRenderer> frames;
   size_t                            frameIndex;
   bool                              frameBufferResized = false;
-
   
-
-  VertexBuffer vertexBuffer = nullptr;
-  GpuBuffer    indexBuffer  = nullptr;
+  // Testing for vertex and index buffer creation.
+  vk::raii::DeviceMemory deviceMemory  = nullptr;
+  vk::raii::Buffer       vertexBuffer2 = nullptr;
+  vk::raii::Buffer       indexBuffer2  = nullptr;
+  std::vector<GpuBuffer> uniformBuffers;  // List of uniform buffers, one per frame in flight
 
   // BufferData _test_vertexBuffer;
   // TEST FIELD
@@ -78,12 +78,22 @@ class Renderer final
   /**
    * Initalizes the test vertex buffer using a staging buffer.
    */
-  void InitalizeVertexBuffer();
+  // void InitalizeVertexBuffer();
 
   /**
    * Initalizes the test vertex buffer using a staging buffer.
    */
-  void InitializeIndexBuffer();
+  // void InitializeIndexBuffer();
+
+  /**
+   * Initalizes the test vertex buffer using a staging buffer.
+   */
+  void InitalizeVertexBuffer2();
+
+  /**
+   * Initalizes the test vertex buffer using a staging buffer.
+   */
+  void InitializeIndexBuffer2();
 
   /**
    * Destroyes and creates a new swap chain. Currently called when the window
@@ -150,26 +160,11 @@ class Renderer final
 
     descriptorSetLayout = Optim::CreateDescriptorSetLayout(device);
     pipelineLayout      = Optim::CreatePipelineLayout(device, descriptorSetLayout);
-    // CreateDescriptorSetLayoutAndPipelineLayout();
     
     pipeline = Optim::CreateVkPipeline(device, swapChain.ImageFormat().format, shaderStagesInfo, pipelineLayout);
     if (pipeline == nullptr) {
       throw std::runtime_error("VkPipeline Initalization FAILURE");
     }
-
-    // Vertex buffer creation
-    vertexBuffer = VertexBuffer(device, physicalDevice, testVertices);
-
-    // Create the index buffer from generic GpuBuffer class
-    indexBuffer = GpuBuffer(
-      device,
-      physicalDevice,
-      BinSize(indices),
-      vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
-      vk::MemoryPropertyFlagBits::eDeviceLocal);
-
-    InitalizeVertexBuffer(); 
-    InitializeIndexBuffer();
     
     // Create FrameResources objects
     for (int32 i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
@@ -223,31 +218,28 @@ class Renderer final
      * function ends.
      */
 
-    auto testVertexBuffer = OE::VK::CreateBuffer(
+    // Allocate Vertex buffer.
+    vertexBuffer2 = OE::VK::CreateBuffer(
       device,
       BinSize(testVertices),
       vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
       vk::SharingMode::eExclusive);
 
-    auto testIndexBuffer = OE::VK::CreateBuffer(
+    // Allocate Index buffer
+    indexBuffer2 = OE::VK::CreateBuffer(
       device,
       BinSize(indices),
       vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
       vk::SharingMode::eExclusive);
 
-    auto testConstantBuffer = OE::VK::CreateBuffer(
-      device,
-      sizeof(UniformBufferObject),
-      vk::BufferUsageFlagBits::eUniformBuffer,
-      vk::SharingMode::eExclusive);
+#ifndef NDEBUG
+    assert(vertexBuffer2 != nullptr && "Failed to create 'vertexBuffer2' object.");
+    assert(indexBuffer2 != nullptr && "Failed to create 'indexBuffer2' object.");
+#endif
 
-    assert(testVertexBuffer != nullptr && "Failed to create 'testVertexBuffer' object.");
-    assert(testIndexBuffer != nullptr && "Failed to create 'testIndexBuffer' object.");
-    assert(testConstantBuffer != nullptr && "Failed to create 'testConstantBuffer' object.");
-
-    auto vertexMemReq = testVertexBuffer.getMemoryRequirements();
-    auto indexMemReq  = testIndexBuffer.getMemoryRequirements();
-    auto constMemReq  = testConstantBuffer.getMemoryRequirements();
+    // Get memory requirements for buffers.
+    vk::MemoryRequirements  vertexMemReq = vertexBuffer2.getMemoryRequirements();
+    vk::MemoryRequirements  indexMemReq  = indexBuffer2.getMemoryRequirements();
     
     // Info for vertex buffer
     Debug::PrintLn("Vertex Buffer Memory requirements info:");
@@ -259,49 +251,44 @@ class Renderer final
     Debug::PrintLn("  Size:             {}", indexMemReq.size);
     Debug::PrintLn("  Alignement:       {}", indexMemReq.alignment);
     Debug::PrintLn("  Memory Type Bits: {}", indexMemReq.memoryTypeBits);
-    // Info for constant buffer
-    Debug::PrintLn("Constant Buffer Memory requirements info:");
-    Debug::PrintLn("  Size:             {}", constMemReq.size);
-    Debug::PrintLn("  Alignement:       {}", constMemReq.alignment);
-    Debug::PrintLn("  Memory Type Bits: {}", constMemReq.memoryTypeBits);
 
     uint32 vertexBufferMemIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, vertexMemReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
     uint32 indexBufferMemIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, indexMemReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
-    uint32 constBufferMemIndex  = OE::VK::FindMemoryTypeIndex(
-      physicalDevice,
-      vertexMemReq.memoryTypeBits,
-      vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
 
     Debug::PrintLn("Best Index for Vertex buffer {}", vertexBufferMemIndex);
     Debug::PrintLn("Best Index for Index buffer {}", indexBufferMemIndex);
-    Debug::PrintLn("Best Index for Constant buffer {}", constBufferMemIndex);
+
+    uint64 vertexOffset = 0;
+    uint64 indexOffset  = 0;
 
     // Vertex and index buffer alignement logic.
     uint64 totalSize = 0;
     // Add VertexBuffer
-    totalSize = OE::VK::AlignOffset(totalSize, vertexMemReq.alignment);
-    totalSize += vertexMemReq.size;
+    vertexOffset = OE::VK::AlignOffset(totalSize, vertexMemReq.alignment);
+    totalSize    = vertexOffset + vertexMemReq.size;
     // Add index Buffer.
-    totalSize = OE::VK::AlignOffset(totalSize, indexMemReq.alignment);
-    totalSize += indexMemReq.size;
+    indexOffset = OE::VK::AlignOffset(totalSize, indexMemReq.alignment);
+    totalSize   = indexOffset + indexMemReq.size;
 
-    Debug::PrintLn("Total required memory size {}", totalSize);
+    // Debug debug print.
+    Debug::PrintLn("VertexBuffer offset: {}, Index Buffer offset: {}, Total Size: {}", vertexOffset, indexOffset, totalSize);
 
 #ifndef NDEBUG
     assert(vertexBufferMemIndex == indexBufferMemIndex && "[VulkanRHI] Assertion Failure: Vertex and Index buffer do not share the same memory type index");
 #endif
-    // Allocate Vk::raii::DeviceMemory
-    vk::raii::DeviceMemory deviceMemory = OE::VK::AllocateDeviceMemory(device, totalSize, vertexBufferMemIndex);
+    deviceMemory = OE::VK::AllocateDeviceMemory(device, totalSize, vertexBufferMemIndex);
 
-    if (deviceMemory != nullptr) {
-      Debug::PrintLn("Sucessfully create VkDeviceMemory for multiple buffers.");
-    }
-    else {
-      Debug::PrintWarning("Failed to create VkDeviceMemory for multiple buffers");
-    }
+#ifndef NDEBUG
+    assert(deviceMemory != nullptr && "[VulkanRHI] Assertion Failure: Failed to create vk device memory");
+#endif
+    // Bind buffers.
+    vertexBuffer2.bindMemory(*deviceMemory, vertexOffset);
+    indexBuffer2.bindMemory(*deviceMemory, indexOffset);
 
-    // TODO: 
-    // Find logic to bind each buffer.
+    Debug::PrintLn("Buffers bound to device memory.");
+
+    InitalizeVertexBuffer2(); 
+    InitializeIndexBuffer2();
   }
 
   /**
@@ -353,9 +340,9 @@ class Renderer final
 
     commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, *pipeline);
     
-    commandBuffer.bindVertexBuffers(0, *vertexBuffer.Buffer(), {0});
+    commandBuffer.bindVertexBuffers(0, *vertexBuffer2, {0});
     
-    commandBuffer.bindIndexBuffer(*indexBuffer.Buffer(), 0, vk::IndexType::eUint32);
+    commandBuffer.bindIndexBuffer(*indexBuffer2, 0, vk::IndexType::eUint32);
     
     commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0, *descriptorSets[frameIndex], nullptr);
     
