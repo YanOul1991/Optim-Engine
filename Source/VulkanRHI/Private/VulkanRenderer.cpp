@@ -120,6 +120,74 @@ void Renderer::InitializeIndexBuffer()
   renderQueue.waitIdle();
 }
 
+void Renderer::InitVertexAndIndexBuffers()
+{
+  static constexpr vk::BufferUsageFlags stageBufferUsage = {
+    vk::BufferUsageFlagBits::eTransferSrc
+  };
+  static constexpr vk::MemoryPropertyFlags stageBufferMemProperties = {
+    vk::MemoryPropertyFlagBits::eHostVisible |
+    vk::MemoryPropertyFlagBits::eHostCoherent
+  };
+
+  uint64 bufferSize = std::max(BinSize(testVertices), BinSize(indices));
+
+  // Create VkBuffer object and get its requirements.
+  vk::raii::Buffer       stagingBuffer = OE::VK::CreateBuffer(device, bufferSize, stageBufferUsage, vk::SharingMode::eExclusive);
+  vk::MemoryRequirements memReq        = stagingBuffer.getMemoryRequirements();
+
+  // Get required memory index.
+  uint32 memIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, stageBufferMemProperties);
+
+  // Allocate device memory and bind staging buffer.
+  vk::raii::DeviceMemory stagingDeviceMemory = OE::VK::AllocateDeviceMemory(device, memReq.size, memIndex);
+  stagingBuffer.bindMemory(*stagingDeviceMemory, 0);
+
+  // Map device memory
+  void* mappedMemory = stagingDeviceMemory.mapMemory(0, BinSize(testVertices));
+
+  // Create temporary command pool & command buffer for buffer transfer
+  vk::CommandPoolCreateInfo poolInfo = {
+    .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
+    .queueFamilyIndex = renderQueueIndex
+  };
+
+  vk::raii::CommandPool cmdPool = vk::raii::CommandPool(device, poolInfo);
+
+  vk::CommandBufferAllocateInfo allocInfo = {
+    .commandPool        = cmdPool,
+    .level              = vk::CommandBufferLevel::ePrimary,
+    .commandBufferCount = 1
+  };
+
+  vk::raii::CommandBuffer cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
+
+  // Update data for vertex data
+  memcpy(mappedMemory, testVertices.data(), BinSize(testVertices));
+
+  // Record commands and submit
+  cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
+  cmdBuf.copyBuffer(*stagingBuffer, *vertexBuffer, vk::BufferCopy(0, 0, BinSize(testVertices)));
+  cmdBuf.end();
+  renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
+  renderQueue.waitIdle();
+
+  // Update for index data
+  memcpy(mappedMemory, indices.data(), BinSize(indices));
+
+  // Record commands and submit.
+  cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
+  cmdBuf.copyBuffer(*stagingBuffer, *indexBuffer, vk::BufferCopy(0, 0, BinSize(indices)));
+  cmdBuf.end();
+  renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
+  renderQueue.waitIdle();
+
+  // Unmap memory
+  stagingDeviceMemory.unmapMemory();
+
+  Debug::PrintLn("Initialized vertex and index buffers with single staging resources allocation.");
+}
+
 void Renderer::InitializeUniformBuffers()
 {
   static constexpr vk::BufferUsageFlags usageFlags = {
@@ -145,7 +213,7 @@ void Renderer::InitializeUniformBuffers()
 
   Debug::PrintLn("[Constant Buffer] Size: {}, Alignement: {}, Memory Type Index: {}", memReq.size, memReq.alignment, memTypeIndex);
 
-  uint64              totalSize = 0; // Total required device memory size.
+  uint64 totalSize = 0; // Total required device memory size.
   // std::vector<uint32> offsets;       // Offset for each uniformBuffer.
 
   for (size_t i = 0; i < uniformBuffers.size(); i++) {
@@ -158,7 +226,7 @@ void Renderer::InitializeUniformBuffers()
 
   // Allocate device memory and map memory
   hostVisibleDeviceMemory = OE::VK::AllocateDeviceMemory(device, totalSize, memTypeIndex);
-  uniformBuffersMapped     = hostVisibleDeviceMemory.mapMemory(0, totalSize);
+  uniformBuffersMapped    = hostVisibleDeviceMemory.mapMemory(0, totalSize);
 
 #ifndef NDEBUG
   assert(hostVisibleDeviceMemory != nullptr && "[VulkanRHI] Assertion Failure: Failed to create hostVisibleDeviceMemory");

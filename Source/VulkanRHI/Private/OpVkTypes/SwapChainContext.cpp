@@ -33,11 +33,11 @@ static inline vk::SurfaceFormatKHR SelectSwapChainVkSurfaceKHRFormat(const std::
 [[nodiscard]]
 static inline vk::PresentModeKHR SelectSwapChainVkPresentModeKHR(const std::vector<vk::PresentModeKHR>& availablePresentModes)
 {
-  // Check that the swap chain supports a FIFO presentation mode, if so
-  // automatically pick it as the presentation mode for the swap chain.
+  // Fifo presentation mode is required to be supported as mentionned in Vulkan
+  // documentation.
   assert(std::ranges::any_of(availablePresentModes, [](const vk::PresentModeKHR& presentMode) {
     return presentMode == vk::PresentModeKHR::eFifo;
-  }));
+  }) && "[VulkanRHI] Assertion Failure: Present Mode FIFO is not supported.");
 
   for (auto& presentMode : availablePresentModes) {
     if (presentMode == vk::PresentModeKHR::eMailbox) {

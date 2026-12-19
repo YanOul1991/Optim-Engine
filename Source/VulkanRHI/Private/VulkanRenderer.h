@@ -59,13 +59,12 @@ class Renderer final
   vk::raii::Buffer vertexBuffer = nullptr; // Vertex Buffer
   vk::raii::Buffer indexBuffer  = nullptr; // Index Buffer
 
-  // Uniform Buffers, one per frame.
-  std::vector<vk::raii::Buffer> uniformBuffers;                 
-  std::vector<uint64>           uniformBuffersOffsets;
-  void*                         uniformBuffersMapped = nullptr; // Mapped memory pointers for uniform buffers.
+  std::vector<vk::raii::Buffer> uniformBuffers;             // Uniform Buffers, one per frame.
+  std::vector<uint64>           uniformBuffersOffsets;      // Offsets for uniform buffers
+  void*                         uniformBuffersMapped;       // Mapped memory pointers for uniform buffers.
 
-  vk::raii::DeviceMemory deviceMemory            = nullptr;
-  vk::raii::DeviceMemory hostVisibleDeviceMemory = nullptr;
+  vk::raii::DeviceMemory deviceMemory            = nullptr; // Device local memory 
+  vk::raii::DeviceMemory hostVisibleDeviceMemory = nullptr; // Host visible memory
 
   // BufferData _test_vertexBuffer;
   // TEST FIELD
@@ -82,13 +81,23 @@ class Renderer final
   /**
    * Initalizes the test vertex buffer using a staging buffer.
    */
+  [[deprecated]]
   void InitalizeVertexBuffer();
 
   /**
    * Initalizes the test vertex buffer using a staging buffer.
    */
+  [[deprecated]]
   void InitializeIndexBuffer();
 
+  /**
+   * Initialized both Vertex and Index buffers.
+   */
+  void InitVertexAndIndexBuffers();
+
+  /**
+   * Initalizes the test uniform buffers as well as hostVisibleDeviceMemory variable.
+   */
   void InitializeUniformBuffers();
 
   /**
@@ -218,23 +227,9 @@ class Renderer final
     // Get memory requirements for buffers.
     vk::MemoryRequirements  vertexMemReq = vertexBuffer.getMemoryRequirements();
     vk::MemoryRequirements  indexMemReq  = indexBuffer.getMemoryRequirements();
-    
-    // Info for vertex buffer
-    // Debug::PrintLn("Vertex Buffer Memory requirements info:");
-    // Debug::PrintLn("  Size:             {}", vertexMemReq.size);
-    // Debug::PrintLn("  Alignement:       {}", vertexMemReq.alignment);
-    // Debug::PrintLn("  Memory Type Bits: {}", vertexMemReq.memoryTypeBits);
-    // // Info for index buffer
-    // Debug::PrintLn("Index Buffer Memory requirements info:");
-    // Debug::PrintLn("  Size:             {}", indexMemReq.size);
-    // Debug::PrintLn("  Alignement:       {}", indexMemReq.alignment);
-    // Debug::PrintLn("  Memory Type Bits: {}", indexMemReq.memoryTypeBits);
 
     uint32 vertexBufferMemIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, vertexMemReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
     uint32 indexBufferMemIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, indexMemReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
-
-    // Debug::PrintLn("Best Index for Vertex buffer {}", vertexBufferMemIndex);
-    // Debug::PrintLn("Best Index for Index buffer {}", indexBufferMemIndex);
 
     uint64 vertexOffset = 0;
     uint64 indexOffset  = 0;
@@ -247,8 +242,6 @@ class Renderer final
     // Add index Buffer.
     indexOffset = OE::VK::AlignOffset(totalSize, indexMemReq.alignment);
     totalSize   = indexOffset + indexMemReq.size;
-
-    // Debug::PrintLn("Vertex buffer offset: {}, Index buffer offset: {}, Total size: {}", vertexOffset, indexOffset, totalSize);
 
 #ifndef NDEBUG
     assert(vertexBufferMemIndex == indexBufferMemIndex && "[VulkanRHI] Assertion Failure: Vertex and Index buffer do not share the same memory type index");
@@ -264,8 +257,9 @@ class Renderer final
 
     Debug::PrintLn("Buffers bound to device memory.");
 
-    InitalizeVertexBuffer(); 
-    InitializeIndexBuffer();
+    // InitalizeVertexBuffer(); 
+    // InitializeIndexBuffer();
+    InitVertexAndIndexBuffers();
   }
 
   /**
