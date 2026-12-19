@@ -1,45 +1,5 @@
 #include "OpVkTypes/Buffers.h"
 
-GpuBuffer::GpuBuffer(vk::raii::Device& device, vk::raii::PhysicalDevice& physicalDevice, vk::DeviceSize deviceSize, vk::BufferUsageFlags usageFlags, vk::MemoryPropertyFlags memoryPorpertyFlag, vk::SharingMode sharingMode)
-{
-  // Buffer creation struct
-  // vk::BufferCreateInfo bufferCreateInfo{
-  //   .size        = deviceSize,
-  //   .usage       = usageFlags,
-  //   .sharingMode = sharingMode
-  // };
-  // // Create buffer handle
-  // buffer = vk::raii::Buffer(device, bufferCreateInfo);
-
-  buffer = OE::VK::CreateBuffer(device, deviceSize, usageFlags, sharingMode);
-
-  // Validate buffer
-  if (buffer == nullptr) {
-    return;
-  }
-
-  // Get buffer's memory requirements
-  vk::MemoryRequirements memoryReqs = buffer.getMemoryRequirements();
-  // memoryReqs.memoryTypeBits;
-  // vk::MemoryAllocateInfo memAllocInfo{
-  //   .allocationSize  = memoryReqs.size,
-  //   // Helper function to get correct index for requirements
-  //   .memoryTypeIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, memoryReqs.memoryTypeBits, memoryPorpertyFlag)
-  // };
-  // // Create device memory 
-  // deviceMemory = vk::raii::DeviceMemory(device, memAllocInfo);
-
-  deviceMemory = OE::VK::AllocateDeviceMemory(device, memoryReqs.size, OE::VK::FindMemoryTypeIndex(physicalDevice, memoryReqs.memoryTypeBits, memoryPorpertyFlag));
-
-  // Validate
-  if (deviceMemory == nullptr) {
-    return;
-  }
-
-  // Bind memory
-  buffer.bindMemory(*deviceMemory, 0);
-}
-
 /**
  * Allocate GPU memory.
  */

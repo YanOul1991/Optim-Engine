@@ -45,10 +45,10 @@ class Renderer final
   // are tightly coupled. Could even add SurfaceKHR.
   Optim::SwapChainResource swapChain;
 
-  vk::raii::DescriptorSetLayout        descriptorSetLayout = nullptr; // NEW
-  vk::raii::PipelineLayout             pipelineLayout      = nullptr; // NEW
-  vk::raii::DescriptorPool             descriptorPool      = nullptr; // NEW
-  std::vector<vk::raii::DescriptorSet> descriptorSets;                // NEW
+  vk::raii::DescriptorSetLayout        descriptorSetLayout = nullptr;
+  vk::raii::PipelineLayout             pipelineLayout      = nullptr;
+  vk::raii::DescriptorPool             descriptorPool      = nullptr;
+  std::vector<vk::raii::DescriptorSet> descriptorSets;               
 
   vk::raii::Pipeline                   pipeline = nullptr;
 
@@ -66,8 +66,6 @@ class Renderer final
 
   vk::raii::DeviceMemory deviceMemory            = nullptr;
   vk::raii::DeviceMemory hostVisibleDeviceMemory = nullptr;
-
-  // std::vector<GpuBuffer> uniformBuffers;  // List of uniform buffers, one per frame in flight
 
   // BufferData _test_vertexBuffer;
   // TEST FIELD
@@ -173,19 +171,6 @@ class Renderer final
 
     InitializeUniformBuffers();
 
-    // Create Uniform buffers
-    // for (int32 i = 0; i < OE::VK::MAX_FRAMES_IN_FLIGHT; i++) {
-    //   GpuBuffer tempUniformBuffer(
-    //     device,
-    //     physicalDevice,
-    //     sizeof(UniformBufferObject),
-    //     vk::BufferUsageFlagBits::eUniformBuffer,
-    //     vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
-    //     // Cache mapped memory in pointer. Less expensive than per frame mapping.
-    //     tempUniformBuffer.pMappedMemory = tempUniformBuffer.deviceMemory.mapMemory(0, sizeof(UniformBufferObject));
-    //     uniformBuffers.emplace_back(std::move(tempUniformBuffer));
-    // }
-
     // Create descriptor pool and populate sets.
     descriptorPool = Optim::CreateDescriptorPool(device);
     descriptorSets = Optim::CreateDescriptorSets(device, descriptorPool, descriptorSetLayout);
@@ -256,14 +241,14 @@ class Renderer final
 
     // Vertex and index buffer alignement logic.
     uint64 totalSize = 0;
-    // Add VertexBuffer
+    // Add vertex buffer
     vertexOffset = OE::VK::AlignOffset(totalSize, vertexMemReq.alignment);
     totalSize    = vertexOffset + vertexMemReq.size;
     // Add index Buffer.
     indexOffset = OE::VK::AlignOffset(totalSize, indexMemReq.alignment);
     totalSize   = indexOffset + indexMemReq.size;
 
-    // Debug::PrintLn("VertexBuffer offset: {}, Index Buffer offset: {}, Total Size: {}", vertexOffset, indexOffset, totalSize);
+    // Debug::PrintLn("Vertex buffer offset: {}, Index buffer offset: {}, Total size: {}", vertexOffset, indexOffset, totalSize);
 
 #ifndef NDEBUG
     assert(vertexBufferMemIndex == indexBufferMemIndex && "[VulkanRHI] Assertion Failure: Vertex and Index buffer do not share the same memory type index");
