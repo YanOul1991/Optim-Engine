@@ -56,14 +56,14 @@ class Renderer final
   size_t                            frameIndex;
   bool                              frameBufferResized = false;
 
-  vk::raii::Buffer vertexBuffer = nullptr; // Vertex Buffer
-  vk::raii::Buffer indexBuffer  = nullptr; // Index Buffer
+  vk::raii::Buffer vertexBuffer = nullptr;                  // Vertex Buffer
+  vk::raii::Buffer indexBuffer  = nullptr;                  // Index Buffer
 
   std::vector<vk::raii::Buffer> uniformBuffers;             // Uniform Buffers, one per frame.
   std::vector<uint64>           uniformBuffersOffsets;      // Offsets for uniform buffers
   void*                         uniformBuffersMapped;       // Mapped memory pointers for uniform buffers.
 
-  vk::raii::DeviceMemory deviceMemory            = nullptr; // Device local memory 
+  vk::raii::DeviceMemory deviceMemory            = nullptr; // Device local memory
   vk::raii::DeviceMemory hostVisibleDeviceMemory = nullptr; // Host visible memory
 
   /**

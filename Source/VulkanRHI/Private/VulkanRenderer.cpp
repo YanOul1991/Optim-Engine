@@ -19,6 +19,7 @@ void Renderer::InitVertexAndIndexBuffers()
     vk::MemoryPropertyFlagBits::eHostCoherent
   };
 
+  // Make sure buffer size allows to hold both vertices and indices.
   uint64 bufferSize = std::max(BinSize(OE::VK::TEST::square_vertices), BinSize(OE::VK::TEST::square_indices));
 
   // Create VkBuffer object and get its requirements.
@@ -33,7 +34,7 @@ void Renderer::InitVertexAndIndexBuffers()
   stagingBuffer.bindMemory(*stagingDeviceMemory, 0);
 
   // Map device memory
-  void* mappedMemory = stagingDeviceMemory.mapMemory(0, BinSize(OE::VK::TEST::square_vertices));
+  void* mappedMemory = stagingDeviceMemory.mapMemory(0, memReq.size);
 
   // Create temporary command pool & command buffer for buffer transfer
   vk::CommandPoolCreateInfo poolInfo = {
@@ -73,8 +74,6 @@ void Renderer::InitVertexAndIndexBuffers()
 
   // Unmap memory
   stagingDeviceMemory.unmapMemory();
-
-  Debug::PrintLn("Initialized vertex and index buffers with single staging resources allocation.");
 }
 
 void Renderer::InitializeUniformBuffers()
