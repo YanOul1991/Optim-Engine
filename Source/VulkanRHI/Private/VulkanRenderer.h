@@ -66,30 +66,6 @@ class Renderer final
   vk::raii::DeviceMemory deviceMemory            = nullptr; // Device local memory 
   vk::raii::DeviceMemory hostVisibleDeviceMemory = nullptr; // Host visible memory
 
-  // BufferData _test_vertexBuffer;
-  // TEST FIELD
-  // std::vector<Vertex> testVertices = {
-  //   { { -0.5f, -0.5f }, { 1.0f, 0.0f, 0.0f } },
-  //   {  { 0.5f, -0.5f }, { 0.0f, 1.0f, 0.0f } },
-  //   {   { 0.5f, 0.5f }, { 0.0f, 0.0f, 1.0f } },
-  //   {  { -0.5f, 0.5f }, { 1.0f, 1.0f, 1.0f } }
-  // };
-  // std::vector<uint32> indices = {
-  //   0, 1, 2, 2, 3, 0
-  // };
-
-  /**
-   * Initalizes the test vertex buffer using a staging buffer.
-   [[deprecated]]
-   void InitalizeVertexBuffer();
-   */
-
-  /**
-   * Initalizes the test vertex buffer using a staging buffer.
-   [[deprecated]]
-   void InitializeIndexBuffer();
-   */
-
   /**
    * Initialized both Vertex and Index buffers.
    */
@@ -201,7 +177,6 @@ class Renderer final
 
       device.updateDescriptorSets(descriptorWrite, {});
     }
-  
 
     // Vertex and Index buffers ressources allocation. 
 
@@ -251,14 +226,11 @@ class Renderer final
 #ifndef NDEBUG
     assert(deviceMemory != nullptr && "[VulkanRHI] Assertion Failure: Failed to create vk device memory");
 #endif
+
     // Bind buffers.
     vertexBuffer.bindMemory(*deviceMemory, vertexOffset);
     indexBuffer.bindMemory(*deviceMemory, indexOffset);
 
-    Debug::PrintLn("Buffers bound to device memory.");
-
-    // InitalizeVertexBuffer(); 
-    // InitializeIndexBuffer();
     InitVertexAndIndexBuffers();
   }
 
