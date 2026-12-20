@@ -66,6 +66,15 @@ class Renderer final
   vk::raii::DeviceMemory deviceMemory            = nullptr; // Device local memory
   vk::raii::DeviceMemory hostVisibleDeviceMemory = nullptr; // Host visible memory
 
+  // TESTING
+
+  OE::VK::BufferHandle vertexBufferHandle;
+  OE::VK::BufferHandle indexBufferHandle;
+  OE::VK::BufferHandle uniformBufferHandle;
+
+  std::vector<OE::VK::MemoryBlock> memoryBlocksPool;
+  std::vector<OE::VK::BufferEntry> bufferEntriesPool;
+
   /**
    * Initialized both Vertex and Index buffers.
    */

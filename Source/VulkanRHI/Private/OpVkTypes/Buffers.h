@@ -14,21 +14,53 @@ inline constexpr size_t BinSize(const std::array<T, N>& v) {
 
 namespace OE::VK
 {
-  
-struct DeviceMemoryHandle
+
+/**
+ * A handle to a memory block object.
+ */
+struct MemoryBlockHandle
 {
-  // Could eventually VkDeviceMemory object managed in another data
-  // structure and replace this field with an index/id (eg. deviceMemoryIndex)
-  vk::raii::DeviceMemory vkDeviceMemory;
-  uint32                 size;    // Currently occupied size
-  uint32                 maxSize; // Max size that can be allocated.
+  uint64_t index = UINT64_MAX;
 };
 
+/**
+ * A handle to a buffer object.
+ */
 struct BufferHandle
 {
-  DeviceMemoryHandle* deviceMemoryHandle;
-  uint32 offset;
-  uint32 size;
+  uint64_t index = UINT64_MAX;
+};
+
+/**
+ * Structure containing info about an allocated `vk::raii::DeviceMemory` object.
+ */
+struct MemoryBlock
+{
+  vk::raii::DeviceMemory memory          = nullptr;    // VkDeviceMemory handle object
+  VkDeviceSize           capacity        = 0;          // Maximum size of the buffer
+  VkDeviceSize           cursor          = 0;          // next free byte (bump/linear)
+  uint32_t               memoryTypeIndex = UINT32_MAX; // Index of the memory type
+  VkMemoryPropertyFlags  flags           = {};         // Properties of the memory block
+  void*                  mappedBase      = nullptr;    // non-null if persistently mapped
+};
+
+/**
+ * Structure containing info about an allocated `vk::raii::Buffer` object.
+ */
+struct BufferEntry
+{
+  vk::raii::Buffer   buffer = nullptr; // VkBuffer handle object
+  MemoryBlockHandle  block  = {};      // Handle to the MemoryBlock where the buffer's data is contained
+  VkDeviceSize       offset = 0;       // offset inside `block.memory`
+  VkDeviceSize       size   = 0;       // Size of the data
+  VkBufferUsageFlags usage  = {};      // Usage of the buffer
+};
+
+struct BufferSlice
+{
+  BufferHandle   buffer = {};
+  vk::DeviceSize size   = UINT64_MAX;
+  vk::DeviceSize offset = UINT64_MAX;
 };
 
 /**
