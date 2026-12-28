@@ -11,6 +11,7 @@
  */
 void Renderer::InitVertexAndIndexBuffers()
 {
+  /*
   static constexpr vk::BufferUsageFlags stageBufferUsage = {
     vk::BufferUsageFlagBits::eTransferSrc
   };
@@ -74,6 +75,7 @@ void Renderer::InitVertexAndIndexBuffers()
 
   // Unmap memory
   stagingDeviceMemory.unmapMemory();
+  */
 }
 
 void Renderer::InitializeUniformBuffers()

@@ -5,11 +5,11 @@
  */
 vk::raii::DeviceMemory OE::VK::AllocateDeviceMemory(const vk::raii::Device& device, vk::DeviceSize allocationSize, uint32 memoryTypeIndex)
 {
-    vk::MemoryAllocateInfo memAllocInfo{
+  vk::MemoryAllocateInfo memAllocInfo{
     .allocationSize  = allocationSize,
     .memoryTypeIndex = memoryTypeIndex 
   };
-
+  
   return vk::raii::DeviceMemory(device, memAllocInfo);
 }
 

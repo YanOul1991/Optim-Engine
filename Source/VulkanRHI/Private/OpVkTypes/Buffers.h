@@ -2,6 +2,9 @@
 
 #include "OpVkCommon/Minimal.h"
 
+#include <span>
+#include <vector>
+
 template <typename T>
 inline constexpr size_t BinSize(const std::vector<T>& v) {
   return sizeof(T) * std::size(v);
@@ -11,6 +14,8 @@ template <typename T, size_t N>
 inline constexpr size_t BinSize(const std::array<T, N>& v) {
   return sizeof(T) * std::size(v);
 }
+
+constexpr size_t INVALID_INDEX = UINT64_MAX;
 
 namespace OE::VK
 {
@@ -32,6 +37,44 @@ struct BufferHandle
 };
 
 /**
+ * Higher level description the data type referenced by a buffer.
+ */
+enum class EBufferResourceType
+{
+  Null,
+  Vertices,
+  Indices,
+};
+
+/**
+ * Structure providing higher level description of a buffer creation.
+ * 
+ * Fields:
+ * 
+ * pBufferHandle: 
+ *  A pointer to a buffer handle to be filled/set internally. Cannot be nullptr.
+ * 
+ * pData: 
+ *  A pointer to the data for the buffer. Can be set to null for example for constant buffers.
+ * 
+ * dataSize:
+ *  The size of the data in bytes, must be defined even if pData is null.
+ * 
+ * resourceType:
+ *  The type of the resource.
+ * 
+ * NOTES:
+ *  Could add data alignement, but its internally decided by Vulkan.
+ */
+struct BufferCreateInfo
+{
+  BufferHandle*       pBufferHandle = nullptr;
+  void*               pData         = nullptr;
+  VkDeviceSize        dataSize      = 0;
+  EBufferResourceType resourceType  = EBufferResourceType::Null;
+};
+
+/**
  * Structure containing info about an allocated `vk::raii::DeviceMemory` object.
  */
 struct MemoryBlock
@@ -41,7 +84,7 @@ struct MemoryBlock
   VkDeviceSize           cursor          = 0;          // next free byte (bump/linear)
   uint32_t               memoryTypeIndex = UINT32_MAX; // Index of the memory type
   VkMemoryPropertyFlags  flags           = {};         // Properties of the memory block
-  void*                  mappedBase      = nullptr;    // non-null if persistently mapped
+  void*                  mappedData      = nullptr;    // non-null if persistently mapped
 };
 
 /**
@@ -49,11 +92,11 @@ struct MemoryBlock
  */
 struct BufferEntry
 {
-  vk::raii::Buffer   buffer = nullptr; // VkBuffer handle object
-  MemoryBlockHandle  block  = {};      // Handle to the MemoryBlock where the buffer's data is contained
-  VkDeviceSize       offset = 0;       // offset inside `block.memory`
-  VkDeviceSize       size   = 0;       // Size of the data
-  VkBufferUsageFlags usage  = {};      // Usage of the buffer
+  vk::raii::Buffer     buffer       = nullptr; // VkBuffer handle object
+  MemoryBlockHandle    memoryHandle = {};      // Handle to the MemoryBlock where the buffer's data is contained
+  VkDeviceSize         offset       = 0;       // offset inside `block.memory`
+  VkDeviceSize         size         = 0;       // Size of the data
+  vk::BufferUsageFlags usage        = {};      // Usage of the buffer
 };
 
 struct BufferSlice
@@ -63,16 +106,33 @@ struct BufferSlice
   vk::DeviceSize offset = UINT64_MAX;
 };
 
+struct BufferEntryCreationInfo
+{
+  vk::raii::Buffer     buffer          = nullptr;
+  vk::BufferUsageFlags usage           = {};
+  size_t               createInfoIndex = INVALID_INDEX;
+};
+
+/**
+ * Structure used to bind a buffer with data.
+ * Only need a buffer handle and a pointer to the data, as the buffer entry
+ * is already aware the device memory block its bound to, the size of the data,
+ * its own offset etc.
+ */
+struct BufferDataBindingInfo
+{
+  BufferHandle bufferHandle = {};
+  void*        pData        = nullptr;
+};
+
 /**
  * Allocate GPU memory of a given size using using a memory type index.
  */
-[[nodiscard]]
 vk::raii::DeviceMemory AllocateDeviceMemory(const vk::raii::Device& device, vk::DeviceSize allocationSize, uint32 memoryTypeIndex);
 
 /**
  * Create a `vk::raii::Buffer` object.
  */
-[[nodiscard]]
 vk::raii::Buffer CreateBuffer(const vk::raii::Device& device, VkDeviceSize size, vk::BufferUsageFlags usageFlags, vk::SharingMode sharingMode = vk::SharingMode::eExclusive);
 
 /**
@@ -87,7 +147,6 @@ vk::raii::Buffer CreateBuffer(const vk::raii::Device& device, VkDeviceSize size,
  * Notes:
  * Call `vk::raii::Buffer::getMemoryRequirements()` to get a buffer's requirement.
  */
-[[nodiscard]]
 uint32 FindMemoryTypeIndex(const vk::raii::PhysicalDevice& physicalDevice, uint32 memoryTypeBits, vk::MemoryPropertyFlags memPropertyFlags); 
 
 /**
@@ -115,6 +174,21 @@ inline VkDeviceSize AlignOffset(VkDeviceSize startOffset, VkDeviceSize alignment
     return ((startOffset + alignment - 1) / alignment) * alignment;
     // Since Vulkan alignments are powers of two, this is also:
     // (value + alignment - 1) & ~(alignment - 1)
+}
+
+constexpr vk::BufferUsageFlags GetResourceUsageFlags(OE::VK::EBufferResourceType type)
+{
+  if (type == OE::VK::EBufferResourceType::Vertices) {
+    return vk::BufferUsageFlagBits::eVertexBuffer |
+                 vk::BufferUsageFlagBits::eTransferDst;
+  }
+  else if (type == OE::VK::EBufferResourceType::Indices) {
+    return vk::BufferUsageFlagBits::eIndexBuffer |
+                 vk::BufferUsageFlagBits::eTransferDst;
+  }
+  else {
+    return vk::BufferUsageFlags{};
+  }
 }
 
 } // namespace OE::VK
