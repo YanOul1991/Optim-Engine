@@ -46,6 +46,7 @@ enum class EBufferResourceType
   Null,
   Vertices,
   Indices,
+  ConstantBuffer
 };
 
 /**
@@ -181,19 +182,35 @@ constexpr VkDeviceSize AlignOffset(VkDeviceSize startOffset, VkDeviceSize alignm
   // (value + alignment - 1) & ~(alignment - 1)
 }
 
+/**
+ * Get default usage flags for a resource type
+ */
 constexpr vk::BufferUsageFlags GetResourceUsageFlags(OE::VK::EBufferResourceType type)
 {
+  using TYPE = OE::VK::EBufferResourceType;
+  using BITS = vk::BufferUsageFlagBits;
+
   switch (type) {
-  case OE::VK::EBufferResourceType::Vertices:
-    return vk::BufferUsageFlagBits::eVertexBuffer |
-           vk::BufferUsageFlagBits::eTransferDst;
+  case TYPE::Vertices      : return BITS::eVertexBuffer | BITS::eTransferDst;
+  case TYPE::Indices       : return BITS::eIndexBuffer | BITS::eTransferDst;
+  case TYPE::ConstantBuffer: return BITS::eUniformBuffer;
+  default                  : return vk::BufferUsageFlags{};
+  }
+}
 
-  case OE::VK::EBufferResourceType::Indices:
-    return vk::BufferUsageFlagBits::eIndexBuffer |
-           vk::BufferUsageFlagBits::eTransferDst;
+/**
+ * Get default memory property flags for a resource type
+ */
+constexpr vk::MemoryPropertyFlags GetResourceMemoryProperties(OE::VK::EBufferResourceType type)
+{
+  using TYPE = OE::VK::EBufferResourceType;
+  using BITS = vk::MemoryPropertyFlagBits;
 
-  default:
-    return vk::BufferUsageFlags{};
+  switch (type) {
+  case TYPE::Vertices      : return BITS::eDeviceLocal;
+  case TYPE::Indices       : return BITS::eDeviceLocal;
+  case TYPE::ConstantBuffer: return BITS::eHostVisible | BITS::eHostCoherent;
+  default                  : return vk::MemoryPropertyFlags{};
   }
 }
 

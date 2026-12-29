@@ -110,7 +110,8 @@ void Renderer::CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourc
 
   for (const ResourceCreateInfo& resourceInfo : resourceCreateInfoList) {
     // Get default usage flags for resource type.
-    vk::BufferUsageFlags usageFlags = GetResourceUsageFlags(resourceInfo.resourceType);
+    vk::BufferUsageFlags    usageFlags       = OE::VK::GetResourceUsageFlags(resourceInfo.resourceType);
+    vk::MemoryPropertyFlags memoryProperties = OE::VK::GetResourceMemoryProperties(resourceInfo.resourceType);
 
     vk::BufferCreateInfo bufferCreateInfo = {
       .size        = resourceInfo.dataSize,
@@ -123,7 +124,7 @@ void Renderer::CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourc
     // Get compatible memory type index.
     vk::raii::Buffer       buffer(device, bufferCreateInfo);
     vk::MemoryRequirements memReq          = buffer.getMemoryRequirements();
-    uint32                 memoryTypeIndex = FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
+    uint32                 memoryTypeIndex = FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, memoryProperties);
 
     // Create a BufferEntry creation info into the corresponding memory type index
     BufferEntryCreationInfo createInfo = {
