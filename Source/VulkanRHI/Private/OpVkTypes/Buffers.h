@@ -6,12 +6,14 @@
 #include <vector>
 
 template <typename T>
-inline constexpr size_t BinSize(const std::vector<T>& v) {
+inline constexpr size_t BinSize(const std::vector<T>& v)
+{
   return sizeof(T) * std::size(v);
 }
 
 template <typename T, size_t N>
-inline constexpr size_t BinSize(const std::array<T, N>& v) {
+inline constexpr size_t BinSize(const std::array<T, N>& v)
+{
   return sizeof(T) * std::size(v);
 }
 
@@ -48,25 +50,25 @@ enum class EBufferResourceType
 
 /**
  * Structure providing higher level description of a buffer creation.
- * 
+ *
  * Fields:
- * 
- * pBufferHandle: 
+ *
+ * pBufferHandle:
  *  A pointer to a buffer handle to be filled/set internally. Cannot be nullptr.
- * 
- * pData: 
+ *
+ * pData:
  *  A pointer to the data for the buffer. Can be set to null for example for constant buffers.
- * 
+ *
  * dataSize:
  *  The size of the data in bytes, must be defined even if pData is null.
- * 
+ *
  * resourceType:
  *  The type of the resource.
- * 
+ *
  * NOTES:
  *  Could add data alignement, but its internally decided by Vulkan.
  */
-struct BufferCreateInfo
+struct ResourceCreateInfo
 {
   BufferHandle*       pBufferHandle = nullptr;
   void*               pData         = nullptr;
@@ -139,54 +141,56 @@ vk::raii::Buffer CreateBuffer(const vk::raii::Device& device, VkDeviceSize size,
  * Finds the most appropriate memory type for a VkBuffer object and returns the index of the memory type.
  * Does not make any allocation only returns the index of the memory type on a designated
  * physical device.
- * 
+ *
  * @param physialDevice    The physical device where the memory will allocated.
  * @param memoryTypeBits   The bitmask of a VkBuffer object representing its supported type indices.
- * @param memPropertyFlags The desired properties of the memory (eg. device local).  
- * 
+ * @param memPropertyFlags The desired properties of the memory (eg. device local).
+ *
  * Notes:
  * Call `vk::raii::Buffer::getMemoryRequirements()` to get a buffer's requirement.
  */
-uint32 FindMemoryTypeIndex(const vk::raii::PhysicalDevice& physicalDevice, uint32 memoryTypeBits, vk::MemoryPropertyFlags memPropertyFlags); 
+uint32 FindMemoryTypeIndex(const vk::raii::PhysicalDevice& physicalDevice, uint32 memoryTypeBits, vk::MemoryPropertyFlags memPropertyFlags);
 
 /**
  * Aligns an offset to respect its alignement,
- * 
+ *
  * @param startOffset The initial byte offset to start from.
  * @param alignement The desired offset.
- * 
+ *
  * Notes:
  * For example a start offset of 100 bytes with a desired alignement of 32 bytes
  * will return an aligned offset of 128 bytes.
- * 
+ *
  * ((100 + 32 - 1) / 32) * 32 = 128
- * 
+ *
  * A start offset of 0 will return 0.
- * ((0 + 32 - 1) / 32) * 32 = 0 
+ * ((0 + 32 - 1) / 32) * 32 = 0
  */
-inline VkDeviceSize AlignOffset(VkDeviceSize startOffset, VkDeviceSize alignment) {
-    if (alignment <= 1) {
-      return startOffset;
-    }
-    // The value of the divison should truncate the decimal returnes value as 
-    // startOffset and alignement are of type uint64_t (VkDeviceSize). Could 
-    // use a floor function if needed.  
-    return ((startOffset + alignment - 1) / alignment) * alignment;
-    // Since Vulkan alignments are powers of two, this is also:
-    // (value + alignment - 1) & ~(alignment - 1)
+constexpr VkDeviceSize AlignOffset(VkDeviceSize startOffset, VkDeviceSize alignment)
+{
+  if (alignment <= 1) {
+    return startOffset;
+  }
+  // The value of the divison should truncate the decimal returnes value as
+  // startOffset and alignement are of type uint64_t (VkDeviceSize). Could
+  // use a floor function if needed.
+  return ((startOffset + alignment - 1) / alignment) * alignment;
+  // Since Vulkan alignments are powers of two, this is also:
+  // (value + alignment - 1) & ~(alignment - 1)
 }
 
 constexpr vk::BufferUsageFlags GetResourceUsageFlags(OE::VK::EBufferResourceType type)
 {
-  if (type == OE::VK::EBufferResourceType::Vertices) {
+  switch (type) {
+  case OE::VK::EBufferResourceType::Vertices:
     return vk::BufferUsageFlagBits::eVertexBuffer |
-                 vk::BufferUsageFlagBits::eTransferDst;
-  }
-  else if (type == OE::VK::EBufferResourceType::Indices) {
+           vk::BufferUsageFlagBits::eTransferDst;
+
+  case OE::VK::EBufferResourceType::Indices:
     return vk::BufferUsageFlagBits::eIndexBuffer |
-                 vk::BufferUsageFlagBits::eTransferDst;
-  }
-  else {
+           vk::BufferUsageFlagBits::eTransferDst;
+
+  default:
     return vk::BufferUsageFlags{};
   }
 }

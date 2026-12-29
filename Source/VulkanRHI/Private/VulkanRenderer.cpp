@@ -6,78 +6,6 @@
 
 #include "VulkanRenderer.h"
 
-/**
- * Initialized both Vertex and Index buffers.
- */
-void Renderer::InitVertexAndIndexBuffers()
-{
-  /*
-  static constexpr vk::BufferUsageFlags stageBufferUsage = {
-    vk::BufferUsageFlagBits::eTransferSrc
-  };
-  static constexpr vk::MemoryPropertyFlags stageBufferMemProperties = {
-    vk::MemoryPropertyFlagBits::eHostVisible |
-    vk::MemoryPropertyFlagBits::eHostCoherent
-  };
-
-  // Make sure buffer size allows to hold both vertices and indices.
-  uint64 bufferSize = std::max(BinSize(OE::VK::TEST::square_vertices), BinSize(OE::VK::TEST::square_indices));
-
-  // Create VkBuffer object and get its requirements.
-  vk::raii::Buffer       stagingBuffer = OE::VK::CreateBuffer(device, bufferSize, stageBufferUsage, vk::SharingMode::eExclusive);
-  vk::MemoryRequirements memReq        = stagingBuffer.getMemoryRequirements();
-
-  // Get required memory index.
-  uint32 memIndex = OE::VK::FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, stageBufferMemProperties);
-
-  // Allocate device memory and bind staging buffer.
-  vk::raii::DeviceMemory stagingDeviceMemory = OE::VK::AllocateDeviceMemory(device, memReq.size, memIndex);
-  stagingBuffer.bindMemory(*stagingDeviceMemory, 0);
-
-  // Map device memory
-  void* mappedMemory = stagingDeviceMemory.mapMemory(0, memReq.size);
-
-  // Create temporary command pool & command buffer for buffer transfer
-  vk::CommandPoolCreateInfo poolInfo = {
-    .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
-    .queueFamilyIndex = renderQueueIndex
-  };
-
-  vk::raii::CommandPool cmdPool = vk::raii::CommandPool(device, poolInfo);
-
-  vk::CommandBufferAllocateInfo allocInfo = {
-    .commandPool        = cmdPool,
-    .level              = vk::CommandBufferLevel::ePrimary,
-    .commandBufferCount = 1
-  };
-
-  vk::raii::CommandBuffer cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
-
-  // Update data for vertex data
-  memcpy(mappedMemory, OE::VK::TEST::square_vertices.data(), BinSize(OE::VK::TEST::square_vertices));
-
-  // Record commands and submit
-  cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-  cmdBuf.copyBuffer(*stagingBuffer, *vertexBuffer, vk::BufferCopy(0, 0, BinSize(OE::VK::TEST::square_vertices)));
-  cmdBuf.end();
-  renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
-  renderQueue.waitIdle();
-
-  // Update for index data
-  memcpy(mappedMemory, OE::VK::TEST::square_indices.data(), BinSize(OE::VK::TEST::square_indices));
-
-  // Record commands and submit.
-  cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-  cmdBuf.copyBuffer(*stagingBuffer, *indexBuffer, vk::BufferCopy(0, 0, BinSize(OE::VK::TEST::square_indices)));
-  cmdBuf.end();
-  renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
-  renderQueue.waitIdle();
-
-  // Unmap memory
-  stagingDeviceMemory.unmapMemory();
-  */
-}
-
 void Renderer::InitializeUniformBuffers()
 {
   static constexpr vk::BufferUsageFlags usageFlags = {
@@ -156,16 +84,133 @@ void Renderer::UpdateUniformBuffer(int32 index, const vk::Extent2D& imageExtent)
   float       time        = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
 
   UniformBufferObject cBuffer{};
+  
   // Model rotates clockwise on the Z axis.
   cBuffer.model = glm::rotate(glm::mat4(1.0f), time * (glm::pi<float>() / 2), glm::vec3(0.0f, 0.0f, 1.0f));
   cBuffer.view  = glm::lookAt(glm::vec3(0.0f, 1.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
   cBuffer.proj  = glm::perspective(glm::radians(50.0f), static_cast<float>(imageExtent.width) / static_cast<float>(imageExtent.height), 0.1f, 100.0f);
-
-  // cBuffer.model = glm::transpose(cBuffer.model);
-  // cBuffer.view  = glm::transpose(cBuffer.view);
-  // cBuffer.proj  = glm::transpose(cBuffer.proj);
-
   void* dst = static_cast<std::byte*>(uniformBuffersMapped) + uniformBuffersOffsets[index];
 
   memcpy(dst, &cBuffer, sizeof(cBuffer));
-};
+}
+
+/**
+ *
+ */
+void Renderer::CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourceCreateInfoList)
+{
+  using namespace OE::VK;
+
+  // Could create a stack vector using VK_MAX_MEMORY_TYPES macro as well for outer vector.
+  uint32_t memoryTypeCount = physicalDevice.getMemoryProperties().memoryTypeCount;
+
+  std::vector<std::vector<BufferEntryCreationInfo>> memoryTypeGroups(memoryTypeCount);
+
+  for (size_t i = 0; i < resourceCreateInfoList.size(); i++) {
+    // Get default usage flags for resource type.
+    vk::BufferUsageFlags usageFlags = GetResourceUsageFlags(resourceCreateInfoList[i].resourceType);
+
+    vk::BufferCreateInfo bufferCreateInfo = {
+      .size        = resourceCreateInfoList[i].dataSize,
+      .usage       = usageFlags,
+      .sharingMode = vk::SharingMode::eExclusive
+    };
+
+    // Create buffer
+    // Get memory requirements
+    // Get compatible memory type index.
+    vk::raii::Buffer buffer(device, bufferCreateInfo);
+    vk::MemoryRequirements memReq = buffer.getMemoryRequirements();
+    uint32 memoryTypeIndex = FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
+
+    // Create a BufferEntry creation info into the corresponding memory type index
+    memoryTypeGroups[memoryTypeIndex].push_back(BufferEntryCreationInfo{
+      .buffer          = std::move(buffer),
+      .usage           = usageFlags,
+      .createInfoIndex = i });
+  } // for(size_t i = 0; i < resourceCreateInfoList.size(); i++)
+
+  std::vector<BufferDataBindingInfo> bufferBindingsInfo;
+  bufferBindingsInfo.reserve(64);
+
+  /**
+   * TODO:
+   * For now we create a memory block even if another one with the memory type exists.
+   *
+   * Eventually, add logic to check if an already compatible memory block
+   * exists and if there is enough space to add new objects.
+   */
+  for (size_t i = 0; i < memoryTypeGroups.size(); i++) {
+    if (memoryTypeGroups[i].empty()) {
+      continue;
+    }
+
+    MemoryBlockHandle memoryHandle = { .index = memoryBlocksPool.size() };
+
+    uint32_t       memoryTypeIndex = i;
+    vk::DeviceSize memoryBlockSize = 0;
+    vk::DeviceSize memoryCursor    = 0;
+
+    // Start filling the memory
+    for (auto& info : memoryTypeGroups[i]) {
+      vk::MemoryRequirements memReq = info.buffer.getMemoryRequirements();
+
+      // Align memoryCursor
+      memoryCursor = AlignOffset(memoryCursor, memReq.alignment);
+
+      // Create entry
+      BufferEntry entry = {
+        .buffer       = std::move(info.buffer),
+        .memoryHandle = memoryHandle,
+        .offset       = memoryCursor,
+        .size         = resourceCreateInfoList[info.createInfoIndex].dataSize,
+        .usage        = info.usage
+      };
+
+      // Debug::PrintLn("New buffer created at offset {} of size {}", entry.offset, entry.size);
+
+      // Move cursor of size bytes
+      memoryCursor += memReq.size;
+
+      // Create a buffer handle.
+      BufferHandle nextHandle = { .index = bufferEntriesPool.size() };
+
+      // Add buffer entry
+      bufferEntriesPool.push_back(std::move(entry));
+
+      // Set the handle for the higher level objects to use
+      resourceCreateInfoList[info.createInfoIndex].pBufferHandle->index = nextHandle.index;
+
+      // Create buffer data binding structure.
+      BufferDataBindingInfo bindInfo = {
+        .bufferHandle = nextHandle,
+        .pData        = resourceCreateInfoList[info.createInfoIndex].pData
+      };
+
+      // Push the binding to list
+      bufferBindingsInfo.push_back(bindInfo);
+    } // (auto& info : memoryTypeGroups[i])
+
+    memoryBlockSize = (memoryCursor < 1024) ? 1024 : memoryCursor;
+
+    vk::MemoryAllocateInfo memAllocInfo = {
+      .allocationSize  = memoryBlockSize,
+      .memoryTypeIndex = memoryTypeIndex
+    };
+
+    MemoryBlock memBlock = {
+      .memory          = vk::raii::DeviceMemory(device, memAllocInfo),
+      .capacity        = memoryBlockSize,
+      .cursor          = memoryCursor,
+      .memoryTypeIndex = memoryTypeIndex,
+      .flags           = {},
+      .mappedData      = nullptr
+    };
+
+    memoryBlocksPool.push_back(std::move(memBlock));
+
+    // Debug::PrintLn("Creating DeviceMemory of index type {} block object of size: {}", memoryTypeIndex, memoryCursor);
+  } // for (size_t i = 0; i < memoryTypeGroups.size(); i++)
+
+  BindBuffersAndInitializeData(bufferBindingsInfo);
+}
