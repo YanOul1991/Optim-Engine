@@ -6,13 +6,13 @@
 #include <vector>
 
 template <typename T>
-inline constexpr size_t BinSize(const std::vector<T>& v)
+constexpr size_t BinSize(const std::vector<T>& v)
 {
   return sizeof(T) * std::size(v);
 }
 
 template <typename T, size_t N>
-inline constexpr size_t BinSize(const std::array<T, N>& v)
+constexpr size_t BinSize(const std::array<T, N>& v)
 {
   return sizeof(T) * std::size(v);
 }
@@ -70,10 +70,11 @@ enum class EBufferResourceType
  */
 struct ResourceCreateInfo
 {
-  BufferHandle*       pBufferHandle = nullptr;
-  void*               pData         = nullptr;
-  VkDeviceSize        dataSize      = 0;
-  EBufferResourceType resourceType  = EBufferResourceType::Null;
+  // BufferHandle*       pBufferHandle   = nullptr;
+  size_t              fillHandleIndex = INVALID_INDEX;
+  void*               pData           = nullptr;
+  VkDeviceSize        dataSize        = 0;
+  EBufferResourceType resourceType    = EBufferResourceType::Null;
 };
 
 /**
@@ -113,6 +114,8 @@ struct BufferEntryCreationInfo
   vk::raii::Buffer     buffer          = nullptr;
   vk::BufferUsageFlags usage           = {};
   size_t               createInfoIndex = INVALID_INDEX;
+  size_t               dataSize        = 0;
+  void*                pData           = nullptr;
 };
 
 /**

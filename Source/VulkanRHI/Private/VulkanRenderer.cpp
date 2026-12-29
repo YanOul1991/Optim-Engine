@@ -84,12 +84,12 @@ void Renderer::UpdateUniformBuffer(int32 index, const vk::Extent2D& imageExtent)
   float       time        = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
 
   UniformBufferObject cBuffer{};
-  
+
   // Model rotates clockwise on the Z axis.
   cBuffer.model = glm::rotate(glm::mat4(1.0f), time * (glm::pi<float>() / 2), glm::vec3(0.0f, 0.0f, 1.0f));
   cBuffer.view  = glm::lookAt(glm::vec3(0.0f, 1.0f, 2.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
   cBuffer.proj  = glm::perspective(glm::radians(50.0f), static_cast<float>(imageExtent.width) / static_cast<float>(imageExtent.height), 0.1f, 100.0f);
-  void* dst = static_cast<std::byte*>(uniformBuffersMapped) + uniformBuffersOffsets[index];
+  void* dst     = static_cast<std::byte*>(uniformBuffersMapped) + uniformBuffersOffsets[index];
 
   memcpy(dst, &cBuffer, sizeof(cBuffer));
 }
@@ -97,9 +97,13 @@ void Renderer::UpdateUniformBuffer(int32 index, const vk::Extent2D& imageExtent)
 /**
  *
  */
-void Renderer::CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourceCreateInfoList)
+void Renderer::CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourceCreateInfoList, const std::span<OE::VK::BufferHandle> fillHandlesList)
 {
   using namespace OE::VK;
+  
+#ifndef NDEBUG
+  assert(resourceCreateInfoList.size() == fillHandlesList.size() && "[VulkanRHI; class Renderer] Assertion Failure: Resource resourceCreateInfoList size is different from fillHandlesList size");
+#endif
 
   // Could create a stack vector using VK_MAX_MEMORY_TYPES macro as well for outer vector.
   uint32_t memoryTypeCount = physicalDevice.getMemoryProperties().memoryTypeCount;
@@ -119,15 +123,17 @@ void Renderer::CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourc
     // Create buffer
     // Get memory requirements
     // Get compatible memory type index.
-    vk::raii::Buffer buffer(device, bufferCreateInfo);
-    vk::MemoryRequirements memReq = buffer.getMemoryRequirements();
-    uint32 memoryTypeIndex = FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
+    vk::raii::Buffer       buffer(device, bufferCreateInfo);
+    vk::MemoryRequirements memReq          = buffer.getMemoryRequirements();
+    uint32                 memoryTypeIndex = FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, vk::MemoryPropertyFlagBits::eDeviceLocal);
 
     // Create a BufferEntry creation info into the corresponding memory type index
     memoryTypeGroups[memoryTypeIndex].push_back(BufferEntryCreationInfo{
       .buffer          = std::move(buffer),
       .usage           = usageFlags,
-      .createInfoIndex = i });
+      .createInfoIndex = i,
+      .dataSize        = resourceCreateInfoList[i].dataSize,
+      .pData           = resourceCreateInfoList[i].pData });
   } // for(size_t i = 0; i < resourceCreateInfoList.size(); i++)
 
   std::vector<BufferDataBindingInfo> bufferBindingsInfo;
@@ -163,7 +169,7 @@ void Renderer::CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourc
         .buffer       = std::move(info.buffer),
         .memoryHandle = memoryHandle,
         .offset       = memoryCursor,
-        .size         = resourceCreateInfoList[info.createInfoIndex].dataSize,
+        .size         = info.dataSize,
         .usage        = info.usage
       };
 
@@ -179,12 +185,13 @@ void Renderer::CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourc
       bufferEntriesPool.push_back(std::move(entry));
 
       // Set the handle for the higher level objects to use
-      resourceCreateInfoList[info.createInfoIndex].pBufferHandle->index = nextHandle.index;
+      // info.pBufferHandle->index = nextHandle.index;
+      fillHandlesList[info.createInfoIndex] = nextHandle;
 
       // Create buffer data binding structure.
       BufferDataBindingInfo bindInfo = {
         .bufferHandle = nextHandle,
-        .pData        = resourceCreateInfoList[info.createInfoIndex].pData
+        .pData        = info.pData
       };
 
       // Push the binding to list

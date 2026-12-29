@@ -91,33 +91,51 @@ class Renderer final
    */
   inline void CreateBufferEntries()
   {
-    std::vector<OE::VK::ResourceCreateInfo> buffersCreateInfo;
-    buffersCreateInfo.reserve(8);
+    using namespace OE::VK;
 
-    OE::VK::ResourceCreateInfo vertexCreateInfo = {
-      .pBufferHandle = &vertexBufferHandle,
-      .pData         = OE::VK::TEST::square_vertices.data(),
-      .dataSize      = BinSize(OE::VK::TEST::square_vertices),
-      .resourceType  = OE::VK::EBufferResourceType::Vertices
+    // Slot where the recuperate the handles.
+    size_t vertexBufferSlot = INVALID_INDEX;
+    size_t indexBufferSlot  = INVALID_INDEX;
+
+    std::vector<ResourceCreateInfo> createInfoList;
+    createInfoList.reserve(8);
+
+    // Start adding creation info structures
+
+    vertexBufferSlot = createInfoList.size();
+
+    ResourceCreateInfo vertexCreateInfo = {
+      .fillHandleIndex = vertexBufferSlot,
+      .pData           = TEST::square_vertices.data(),
+      .dataSize        = BinSize(TEST::square_vertices),
+      .resourceType    = EBufferResourceType::Vertices
     };
-    OE::VK::ResourceCreateInfo indexCreateInfo = {
-      .pBufferHandle = &indexBufferHandle,
-      .pData         = OE::VK::TEST::square_indices.data(),
-      .dataSize      = BinSize(OE::VK::TEST::square_indices),
-      .resourceType  = OE::VK::EBufferResourceType::Indices
+    createInfoList.push_back(vertexCreateInfo);
+
+    indexBufferSlot = createInfoList.size();
+
+    ResourceCreateInfo indexCreateInfo = {
+      .fillHandleIndex = indexBufferSlot,
+      .pData           = TEST::square_indices.data(),
+      .dataSize        = BinSize(TEST::square_indices),
+      .resourceType    = EBufferResourceType::Indices
     };
+    createInfoList.push_back(indexCreateInfo);
 
-    buffersCreateInfo.push_back(std::move(vertexCreateInfo));
-    buffersCreateInfo.push_back(std::move(indexCreateInfo));
+    // Create vector of BufferHandles (index field defaults to INVALID_INDEX)
+    std::vector<BufferHandle> resultHandles(createInfoList.size());
 
-    CreateBuffers(buffersCreateInfo);
+    CreateBuffers(createInfoList, resultHandles);
+    
+    vertexBufferHandle = resultHandles[vertexBufferSlot];
+    indexBufferHandle  = resultHandles[indexBufferSlot];
   }
 
   /**
    * 
    */
-  void CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> createInfoList);
-
+  void CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourceCreateInfoList, const std::span<OE::VK::BufferHandle> fillHandlesList);
+  
   /**
    * Binds buffers to their device memory and initializes their data. 
    */
