@@ -70,7 +70,6 @@ enum class EBufferResourceType
  */
 struct ResourceCreateInfo
 {
-  // BufferHandle*       pBufferHandle   = nullptr;
   size_t              fillHandleIndex = INVALID_INDEX;
   void*               pData           = nullptr;
   VkDeviceSize        dataSize        = 0;

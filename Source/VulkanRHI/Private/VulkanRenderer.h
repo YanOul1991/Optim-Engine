@@ -126,103 +126,20 @@ class Renderer final
     std::vector<BufferHandle> resultHandles(createInfoList.size());
 
     CreateBuffers(createInfoList, resultHandles);
-    
+
     vertexBufferHandle = resultHandles[vertexBufferSlot];
     indexBufferHandle  = resultHandles[indexBufferSlot];
   }
 
   /**
-   * 
+   * Creates buffers and fills in a list of handles.
    */
   void CreateBuffers(const std::span<OE::VK::ResourceCreateInfo> resourceCreateInfoList, const std::span<OE::VK::BufferHandle> fillHandlesList);
-  
+
   /**
    * Binds buffers to their device memory and initializes their data. 
    */
-  void BindBuffersAndInitializeData(const std::span<OE::VK::BufferDataBindingInfo> bindingInfoList)
-  {
-    using namespace OE::VK;
-    static constexpr vk::BufferUsageFlags stageBufferUsage = {
-      vk::BufferUsageFlagBits::eTransferSrc
-    };
-    static constexpr vk::MemoryPropertyFlags stageBufferMemProperties = {
-      vk::MemoryPropertyFlagBits::eHostVisible |
-      vk::MemoryPropertyFlagBits::eHostCoherent
-    };
-
-    // Create staging buffer
-    vk::BufferCreateInfo bufferCreateInfo = {
-      .size        = 1024,
-      .usage       = stageBufferUsage,
-      .sharingMode = vk::SharingMode::eExclusive
-    };
-
-    vk::raii::Buffer stagingBuffer(device, bufferCreateInfo);
-
-    // Create Device Memory
-    vk::MemoryRequirements memReq = stagingBuffer.getMemoryRequirements();
-
-    uint32 memTypeIndex = FindMemoryTypeIndex(physicalDevice, memReq.memoryTypeBits, stageBufferMemProperties);
-
-    vk::MemoryAllocateInfo allocateInfo = {
-      .allocationSize  = memReq.size,
-      .memoryTypeIndex = memTypeIndex
-    };
-
-    vk::raii::DeviceMemory stagingMemory(device, allocateInfo);
-
-    // Bind staging buffer
-    stagingBuffer.bindMemory(*stagingMemory, 0);
-
-    Debug::PrintLn("Staging buffer size: {}", memReq.size);
-
-    // Map device memory
-    void* mappedMemory = stagingMemory.mapMemory(0, memReq.size);
-
-    // Create temporary command pool & command buffer for buffer transfer
-    vk::CommandPoolCreateInfo poolInfo = {
-      .flags            = vk::CommandPoolCreateFlagBits::eResetCommandBuffer,
-      .queueFamilyIndex = renderQueueIndex
-    };
-    vk::raii::CommandPool         cmdPool   = vk::raii::CommandPool(device, poolInfo);
-    vk::CommandBufferAllocateInfo allocInfo = {
-      .commandPool        = cmdPool,
-      .level              = vk::CommandBufferLevel::ePrimary,
-      .commandBufferCount = 1
-    };
-
-    vk::raii::CommandBuffer cmdBuf = std::move(vk::raii::CommandBuffers(device, allocInfo).front());
-
-    cmdBuf.begin({ .flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit });
-
-    size_t srcCursor = 0;
-
-    for (auto& bindInfo : bindingInfoList) {
-      const BufferEntry& entry    = bufferEntriesPool[bindInfo.bufferHandle.index];
-      const MemoryBlock& memBlock = memoryBlocksPool[entry.memoryHandle.index];
-
-      // Bind entry and memory block
-      entry.buffer.bindMemory(*memBlock.memory, entry.offset);
-
-      // Not sure if alignement is required here.
-      srcCursor = AlignOffset(srcCursor, entry.offset);
-
-      // Update data for vertex data
-      memcpy(static_cast<std::byte*>(mappedMemory) + srcCursor, bindInfo.pData, entry.size);
-
-      // Record buffer copy command
-      cmdBuf.copyBuffer(*stagingBuffer, *entry.buffer, vk::BufferCopy(srcCursor, 0, entry.size));
-
-      // Move cursor.
-      srcCursor += entry.size;
-    } // for(auto& bindInfo : bindingInfoList)
-
-    // End and submit command buffer.
-    cmdBuf.end();
-    renderQueue.submit(vk::SubmitInfo{ .commandBufferCount = 1, .pCommandBuffers = &*cmdBuf }, nullptr);
-    renderQueue.waitIdle();
-    stagingMemory.unmapMemory();
-  }
+  void BindBuffersAndInitializeData(const std::span<OE::VK::BufferDataBindingInfo> bindingInfoList);
 
   /**
    * Performs main initializations for Renderer members.
@@ -230,7 +147,7 @@ class Renderer final
   void Initialize(SDL_Window* pSDLWindow)
   {
     pWindow = pSDLWindow;
-
+    
     // Create VkInstance object
     instance = Optim::CreateVkInstance(context);
     if (instance == nullptr) {
@@ -313,7 +230,7 @@ class Renderer final
 
       device.updateDescriptorSets(descriptorWrite, {});
     }
-
+    
     CreateBufferEntries();
   }
 
