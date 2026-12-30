@@ -133,11 +133,13 @@ struct BufferDataBindingInfo
 /**
  * Allocate GPU memory of a given size using using a memory type index.
  */
+[[deprecated]]
 vk::raii::DeviceMemory AllocateDeviceMemory(const vk::raii::Device& device, vk::DeviceSize allocationSize, uint32 memoryTypeIndex);
 
 /**
  * Create a `vk::raii::Buffer` object.
  */
+[[deprecated]]
 vk::raii::Buffer CreateBuffer(const vk::raii::Device& device, VkDeviceSize size, vk::BufferUsageFlags usageFlags, vk::SharingMode sharingMode = vk::SharingMode::eExclusive);
 
 /**
